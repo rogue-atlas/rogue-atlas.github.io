@@ -67,8 +67,9 @@ const spots=Object.entries(data.spots).map(([names,point])=>({members:names.spli
 function needs(){
  const targets=new Map();
  function add(label,names,amount=0,lv=0){
-  if(!targets.has(label))targets.set(label,{label,names,lv,amount:0});
+  if(!targets.has(label))targets.set(label,{label,names,lv,amount:0,copies:0});
   targets.get(label).amount+=amount;
+  targets.get(label).copies++;
  }
  build.forEach(({name,item,extra},i)=>{
   if(!owned.has(i)){
@@ -82,6 +83,49 @@ function needs(){
   if(extra&&!applied.has(i))add(extra+' tatters',Object.keys(data.monsters).filter(n=>data.monsters[n].slice(1).some(t=>t&&key(t)===key(extra)&&key(t)!=='none')),250);
  });
  return [...targets.values()].map(t=>({...t,text:(t.amount?t.amount+' × ':'')+t.label}));
+}
+// Compare core hunts separately from optional side trips. Counting every alternative
+// as a core hunt would make the shared dragon and Rune detours dominate the choice.
+const core={
+ 'Abyss Keep':'Floating Horror|Blightscale|Black Dragon|Duskwyrm|Voidmaw|Duskmaw|Abyssal Disciple|Abyssal Ravager|Obsidian Leviathan',
+ Necropolis:'Floating Horror|Blightscale|Black Dragon|Lich|Undead Knight|Phantom|Death|Specter|Ilithid|Dusk Mage|Grimbark|Anubis',
+ Toxicum:'Venomdrake|Wyrmling|Green Dragon|Hydra|Hivemind|Scorpotaur|Crawling Defiler|Toxincoil|Gas Spore|Toxic Skull|Toxic Bat|Nycadaemon',
+ 'Banished Knight Castle':'Sparkscale|Voltling|Blue Dragon|Blue Wisp|Banished Spirit|Banished Soldier|Banished Knight|Banished Warden',
+ 'Frostgrave Ruins':'Yeti|Frost Giant|Ice Golem|Frost Troll|Ice Dragon|Ice Devil|Greater Yeti|Risen Frost|Snow Terror|Icehand|Cryoblade Revenant|Master of Frost',
+ Hell:'Minion|Imp|Horned Devil|Cinderdrake|Red Dragon|Phoenix|Demon|Hell Spawn|Balron|Rune Warrior|Orcus|Hells Warden',
+ Badlands:'Minion|Horned Devil|Cinderdrake|Red Dragon|Phoenix|Hellfiend|Hellbinder|Infernal|Demon Lord|Lava Beast|Rune Warrior|Juggernaut'
+};
+const routes=Object.entries(core).map(([name,list])=>({name,mobs:new Set(list.split('|'))}));
+let recommendation=null;
+function chooseRoute(tasks){
+ const ranks=routes.map(route=>({...route,score:0,reasons:[]}));
+ for(const t of tasks){
+  const matches=ranks.filter(r=>t.names.some(n=>r.mobs.has(n)));
+  if(!matches.length||matches.length===ranks.length)continue;
+  // Each crafted piece and applied scroll counts once. A flexible level window
+  // can break a tie but cannot outweigh even one source-specific requirement.
+  const copies=t.copies;
+  for(const r of matches){
+   const sourceCount=t.names.filter(n=>r.mobs.has(n)).length;
+   r.score+=t.lv ? 0.01 : copies+0.1*(sourceCount-1)/t.names.length;
+   if(!t.lv)r.reasons.push(t.label.replace(/ tatters$/,''));
+  }
+ }
+ ranks.sort((a,b)=>b.score-a.score||Number(b.name===goal.value)-Number(a.name===goal.value));
+ return ranks[0].reasons.length?ranks[0]:null;
+}
+function routeNote(){
+ const el=byId('buildReason');
+ if(!recommendation){el.textContent='No clear match from specific drops. Choose your destination above.';return}
+ const {name,reasons}=recommendation;
+ el.textContent='Recommended for '+reasons.join(', ')+' · '+name+'. ';
+ if(goal.value===name)el.append('Change Destination above to override.');
+ else{
+  const btn=document.createElement('button');
+  btn.className='mini';btn.textContent='Use '+name;
+  btn.onclick=()=>{goal.value=name;rebuild()};
+  el.append(btn);
+ }
 }
 // Prefer existing stages, then their alternatives, then a cross-biome detour.
 // A camp can cover several targets. Account for all members when comparing level gaps.
@@ -112,7 +156,19 @@ function itinerary(tasks){
   if(!best){missing.push(...open);break}
   stops.push(best);open=open.filter(t=>!best.hits.some(h=>h.t===t));
  }
- return {stops:stops.sort((a,b)=>a.i-b.i||a.aim-b.aim),missing};
+ // Collect materials and tatters on earlier primary hunts before a harder mixed camp.
+ for(const stop of [...stops]){
+  for(const hit of [...stop.hits]){
+   if(!hit.t.amount||hit.t.label==='Banished armour')continue;
+   const earlier=stages.flat().find(c=>c.main&&c.i<stop.i&&match(c,hit.t).some(n=>lv(n)<=levels[c.i]+(gearFirst()?35:20)));
+   if(!earlier)continue;
+   let prior=stops.find(s=>s.i===earlier.i&&s.n===earlier.n);
+   if(!prior){prior={...earlier,hits:[],aim:levels[earlier.i]};stops.push(prior)}
+   prior.hits.push({t:hit.t,who:match(earlier,hit.t)});
+   stop.hits=stop.hits.filter(h=>h!==hit);
+  }
+ }
+ return {stops:stops.filter(s=>s.hits.length).sort((a,b)=>a.i-b.i||a.aim-b.aim),missing};
 }
 function itemHint(e){
  const a=e.item;
@@ -129,6 +185,7 @@ function show(){
  byId('buildOutput').hidden=!build.length;
  byId('clearBuild').hidden=!build.length;
  if(!build.length){byId('buildProgress').textContent='';return}
+ routeNote();
  const tasks=needs(),{stops,missing}=itinerary(tasks);
  const warn=familyNotice||((build.find(e=>e.item?.[5])?.item[5]||family.value)!==family.value?'Weapon family differs from your imported target.':'');
  byId('buildProgress').textContent=owned.size+' / '+build.length+' items acquired · '+applied.size+' / '+build.filter(e=>e.extra).length+' perks applied';
@@ -137,9 +194,11 @@ function show(){
  byId('buildSummary').textContent=(warn?warn+' ':'')+(tasks.length?goal.value+' · '+(gearFirst()?'Gear first':'XP first')+' · '+stops.length+' suggested stops':'All items and applied perks checked off.');
  byId('buildStops').innerHTML=stops.map(s=>{
   const title=s.n?camp(s.n):[...new Set(s.hits.flatMap(h=>h.who))].join(' / ');
-  const type=s.main?'On route':s.n?'Alternative':'Detour';
+  const dragonTrip=goal.value==='Toxicum'&&s.members.includes('Black Dragon');
+  const type=dragonTrip?'Detour':s.main?'On route':s.n?'Alternative':'Detour';
   const hit=s.hits.map(({t,who})=>'<div><b>'+esc(t.text)+'</b> · '+esc(t.label==='Banished armour'?'Castle mobs':t.label==='Ice Crystal'?'WWL area':who.join(', '))+'</div>').join('');
-  const line='<div class="cap">'+type+' · Level '+levels[s.i]+'–'+((levels[s.i+1]||71)-1)+'</div><b class="gold">'+esc(title)+'</b> '+map(s.point,'')+hit;
+  const tripNote=dragonTrip?'<small>Return to Toxicum once you have '+esc(s.hits.map(h=>h.t.text).join(' and '))+'.'+(s.hits.some(h=>key(h.t.label)==='garrote tatters')?' Blue Dragons also drop Garrote tatters.':'')+'</small>':'';
+  const line='<div class="cap">'+type+' · Level '+levels[s.i]+'–'+((levels[s.i+1]||71)-1)+'</div><b class="gold">'+esc(title)+'</b> '+map(s.point,'')+hit+tripNote;
   const stage=byId('s'+s.i);
   stage.querySelector('.card .pad').insertAdjacentHTML('afterbegin','<div class="buildStop crystal"><small>Imported build</small>'+line+'</div>');
   return '<div class="alt">'+line+'<small>'+esc(s.members.map(n=>n+' '+(data.monsters[n]?.[0]||mons[n]?.lv||'')).join(' · '))+'</small><div class="row"><a href="#s'+s.i+'">View stage ↓</a>'+(s.n&&!s.main?'<button class="mini" data-use="'+s.i+'" data-row="'+rows[s.i].indexOf(s.n)+'">Use this camp</button>':'')+'</div></div>';
@@ -154,6 +213,8 @@ function load(){
    if(family.value!==type){family.value=type;loadFamily()}
   }else if(next.some(e=>e.slot==='Weapon'))familyNotice='No dedicated weapon route for this weapon. Using the selected family.';
   build=next;owned.clear();applied.clear();
+  recommendation=chooseRoute(needs());
+  if(recommendation&&goal.value!==recommendation.name){goal.value=recommendation.name;rebuild()}
   byId('buildItems').innerHTML=checklist();
   byId('buildError').textContent='';
   show();
