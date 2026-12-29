@@ -235,6 +235,10 @@ function show(){
   return '<div class="alt">'+line+'<small>'+esc(s.members.map(n=>n+' '+(data.monsters[n]?.[0]||mons[n]?.lv||'')).join(' · '))+'</small><div class="row"><a href="#s'+s.i+'">View stage ↓</a>'+(s.n&&!s.main?'<button class="mini" data-use="'+s.i+'" data-row="'+rows[s.i].indexOf(s.n)+'">Use this camp</button>':'')+'</div></div>';
  }).join('')+(missing.length?'<p class="warn">No confirmed mapped source · '+missing.map(t=>esc(t.text)).join(', ')+'</p>':'');
 }
+function syncHunts(){
+ const items=build.flatMap((t,i)=>owned.has(i)?[{name:t.name,perk:applied.has(i)?t.extra:'',tier:t.tier}]:[]);
+ huntPlan.imported(items,needs());
+}
 function load(){
  try{
   const next=decode(byId('buildLink').value.trim());
@@ -248,7 +252,7 @@ function load(){
   if(recommendation&&goal.value!==recommendation.name){goal.value=recommendation.name;rebuild()}
   byId('buildItems').innerHTML=perkWarnings()+checklist();
   byId('buildError').textContent='';
-  show();
+  syncHunts();show();
  }catch(err){
   byId('buildError').textContent=err.message.startsWith('This build')||err.message.startsWith('This Codex')?err.message:'Paste a complete Codex Share Build link with equipment. Check that the URL includes ?b= or ?build=.';
  }
@@ -257,10 +261,10 @@ byId('buildForm').onsubmit=e=>{e.preventDefault();load()};
 byId('buildItems').onchange=e=>{
  const {owned:o,applied:a}=e.target.dataset;
  const set=o===undefined?applied:owned;
- set[e.target.checked?'add':'delete'](Number(o??a));show();
+ set[e.target.checked?'add':'delete'](Number(o??a));syncHunts();show();
 };
 byId('clearBuild').onclick=()=>{
- build=[];owned.clear();applied.clear();byId('buildLink').value='';byId('buildError').textContent='';byId('buildItems').innerHTML='';byId('buildStops').innerHTML='';show();
+ build=[];owned.clear();applied.clear();byId('buildLink').value='';byId('buildError').textContent='';byId('buildItems').innerHTML='';byId('buildStops').innerHTML='';syncHunts();show();
 };
 byId('buildStops').onclick=e=>{
  const {use,row}=e.target.dataset;

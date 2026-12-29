@@ -125,8 +125,8 @@ const openingPlan=(()=>{
   const orig=document.activeElement,focus=orig?.dataset?.busy,lock=orig?.dataset?.lock;
   const lists=calculate();
   for(let i=0;i<3;i++)rows[i]=lists[i];
-  if(guided())for(let i=3;i<=5;i++){rows[i]=uniqueCamps(order(i));if(!rows[i].includes(picks[i]))delete picks[i]}
-  for(let i=0;i<=(guided()?5:2);i++)$('s'+i).innerHTML=card(i);
+  for(let i=0;i<3;i++)$('s'+i).innerHTML=card(i);
+  huntPlan.draw();
   refreshMix();compareRates();
   if(lock!==undefined)$('openPins').querySelector('[data-lock="'+lock+'"]')?.focus({preventScroll:true});
   if(focus)$('openBusy').querySelector('[data-busy="'+focus+'"]')?.focus({preventScroll:true});
@@ -162,6 +162,6 @@ const openingPlan=(()=>{
   else return;
   update();
  };
- return {calculate,unlock,pinCamp,note,available,
+ return {settings,players:partyCount,calculate,unlock,pinCamp,note,available,
   chosen:i=>selected?.ids[i],weapon:i=>weaponAt[i],resetWeapon(){drop5='';drop10=''}};
 })();
