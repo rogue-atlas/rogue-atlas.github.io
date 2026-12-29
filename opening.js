@@ -27,9 +27,9 @@ const openingPlan=(()=>{
   return {tiles,portals,seconds:tiles/settings.speed+portals*settings.hop};
  }
  function nextLeg(n){
-  if(!guided())return null;
+  if(!guided()&&!blades())return null;
   const w=weaponAt[2]?.[0],kry=region(n)===4;
-  const name=w==='Energy Trident'?'Cyclops':w==='Poison Trident'?(kry?'Pirate':'Glutton'):w==='Diseased Spear'?(['southFire','earlyGlut'].includes(n)?'Glutton':n==='earlyPirate'?'Pirate':'Death Tyrant'):null;
+  const name=blades()?(w==='Poison Dagger'||w==='Twisted Dagger'?(kry?'Pirate':'Glutton'):['Demon Claws','Magic Crystal Dagger','Dagger of Dread'].includes(w)?'Death Tyrant':w?'Cyclops':null):w==='Energy Trident'?'Cyclops':w==='Poison Trident'?(kry?'Pirate':'Glutton'):w==='Diseased Spear'?(['southFire','earlyGlut'].includes(n)?'Glutton':n==='earlyPirate'?'Pirate':'Death Tyrant'):null;
   if(!name)return null;
   return {...trip(n,null,nearest[n][name],kry&&name==='Pirate'?4:1),name};
  }
@@ -108,7 +108,7 @@ const openingPlan=(()=>{
  }
  function render(){
   const locked=Object.keys(locks).length;
-  $('openNext').textContent=selected.exit?'Includes '+minutes(selected.exit.seconds)+' onwards to '+selected.exit.name+' at level 20.':'Travel ends at the level 10 camp until an elemental polearm is selected.';
+  $('openNext').textContent=selected.exit?'Includes '+minutes(selected.exit.seconds)+' onwards to '+selected.exit.name+' at level 20.':'Travel ends at the level 10 camp until a follow-up weapon is selected.';
   $('openLine').innerHTML=itineraryLine(selected);
   $('openMeta').textContent=(gearFirst()?'Gear first':'XP first')+' · '+party.options[party.selectedIndex].text+' · '+minutes(selected.seconds)+' travel'+(locked?' · '+locked+' pinned':'')+(busy.size?' · '+busy.size+' contested':'');
   $('openFree').hidden=!locked;

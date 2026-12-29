@@ -88,6 +88,7 @@ const huntPlan=(()=>{
     if(lv<35||lv<state.level-10)continue;
     weight=power(item.w)>=(w?power(w):0)?1.25:.6;
     if(name==='Energy Trident'&&i<=5)weight=2;
+    if(blades()&&i<=5&&bladePlan.firstUpgrade(name))weight=1.65;
    }else{
     if(req>70)continue;
     const better=preferred.some(e=>{let j=el.indexOf(e);return j>=0&&state.resist[j]<60&&item.stats[j+1]>(old?.stats[j+1]||0)});
@@ -175,10 +176,10 @@ const huntPlan=(()=>{
   prepare();
   if(from===3)byStage=[];
   for(let i=from;i<levels.length;i++){
-   let options=guided()?order(i):draftOrder(i<6?early[i]:area[i-2],i);
+   let options=guided()||blades()?order(i):draftOrder(i<6?early[i]:area[i-2],i);
    // A developed loadout can move one stage ahead. Keep boss tiers on their
    // original schedules and check the full mixed spawn before adding a camp.
-   if(guided()&&i>=5&&i+1<levels.length&&stats[i].items.length>=3){
+   if((guided()||blades())&&i>=5&&i+1<levels.length&&stats[i].items.length>=3){
     const gap=gearFirst()?40:30;
     const advance=order(i+1).filter(n=>pack(n).every(k=>mons[k].lv<=levels[i]+gap));
     options=options.concat(advance);
@@ -248,7 +249,7 @@ const huntPlan=(()=>{
  }
  function selector(i){
   if(i<3)return '';
-  const attr=i<5?'stage':castle()?'castle':fireRoute()?'fire-stage':frostRoute()?'ice-stage':toxic()?'toxic':necro()?'crypt':'stage';
+  const attr=blades()?'blade':i<5?'stage':castle()?'castle':fireRoute()?'fire-stage':frostRoute()?'ice-stage':toxic()?'toxic':necro()?'crypt':'stage';
   const w=stats[i].weapon;
   const names=pool.filter(a=>a.w&&a.lv>=20).map(a=>a.name);
   if(w&&!names.includes(w[0]))names.unshift(w[0]);
@@ -283,6 +284,7 @@ const huntPlan=(()=>{
  }
  $('huntBox').onchange=e=>{
   const f=e.target,d=f.dataset;
+  if(f.id==='huntRace'&&blades()){renderPrep();$('bladeFinish').innerHTML=bladePlan.finish()}
   if(f.id==='huntStage'){active=+f.value;renderEditor();return}
   if(d.busyLate){blocked[f.checked?'add':'delete'](d.busyLate)}
   if(d.equip)edit(d.equip,active,f.value);
