@@ -7,6 +7,7 @@ const bladePlan=(()=>{
  const w=name=>weapons.find(t=>t[0]===name);
  // Include the high-tier weapons absent from the original levelling subset.
  function extend(){
+  addCamps();
   for(const [id,name,,level,skill,f] of buildData.items){
    if(f!=='Dagger'||w(name))continue;
    const s=buildData.stats['w'+id];
@@ -49,7 +50,49 @@ const bladePlan=(()=>{
   [H]:[giants,'Hellfiend',red,devil,'Infernal','Demon','Balron','Orcus'],
   [B]:[giants,'Hellfiend',red,devil,'Infernal','Demon','Juggernaut','Juggernaut']
  };
+ // Centre of a mapped 16×16 cell. Keep all monster types in each encounter.
+ const extra={
+  Nightmare:[[632,792],['Nightmare']],
+  Centaur:[[1208,3240],['Centaur','Centaur Warrior']],
+  Dretch:[[2040,1400],['Dretch','Night Hag','Abishai']]
+ };
+ function addCamps(){
+  for(const [pt,names] of Object.values(extra))groups[pt]=names;
+  for(const [name,lv,hp,type,atk,raw] of [
+   ['Centaur',40,950,'Humanoid','None',102.5],['Centaur Warrior',55,1400,'Humanoid','None',168.75],
+   ['Dretch',35,800,'Fire Beast','Fire',85],['Night Hag',45,1000,'Undead','Acid',150],
+   ['Abishai',45,925,'Fire Beast','Fire',350/3]
+  ])mons[name]??={lv,hp,type,atk,raw,perks:[],pts:[]};
+ }
+ const middle=i=>i>=3&&i<=6;
+ function midCamps(i,dest){
+  const options=[pirate,glut,tyrant,'Cyclops','Nightmare','Dretch','Centaur','Ettin'];
+  if(i>=4||huntPlan.weapon(i)?.[3]>=50)options.push(giants,eye);
+  if(i===4&&huntPlan.element(i)==='Fire')options.push('Yeti');
+  if(i>=5)options.push('Orc Wizard','Golem','Yeti',...lines[dest][i-5]);
+  if(i===6)options.push(...lines[dest][0]);
+  return [...new Set(options)];
+ }
+ // A sidegrade only counts if it improves an actual upcoming matchup.
+ function upgrade(t,state){
+  const [name,,lvl]=t,held=state.weapon;
+  if(lvl<35||lvl>65||lvl>state.level+35)return 0;
+  const base=held?dps(held):Math.min(60,35+(state.level-20)*1.5);
+  const gain=m=>dps(t)*mult(m,t[4])/(base*mult(m,state.element))-1;
+  const match=mons[area[2]];
+  const next=[mons.Pirate,mons[tyrant],mons.Cyclops,match];
+  if([A,N].includes(goal.value))next.push(mons.Blightscale);
+  const improvement=Math.max(...next.map(gain));
+  if(improvement<.025)return 0;
+  if(dps(t)<=base)return (gain(match)>.1||name===fire&&[A,N].includes(goal.value)) ? .55 : 0;
+  if(held&&lvl<=40&&held[2]>=35)return name===fire&&[A,N,F].includes(goal.value)?1:.55;
+  const tier=held?.[3]||state.level+10;
+  const reach=Math.max(0,t[3]-Math.max(tier,state.level+15)-10);
+  const fit=tracks[goal.value].includes(name)&&gain(match)>0?1.3:1;
+  return (lvl>=50?1.5:1)*fit*(1.5+Math.min(.8,improvement*2))/(1+reach/6);
+ }
  function site(n){
+  if(extra[n])return extra[n][0];
   if(starts[n])return null;
   if([tyrant,glut,pirate,'Cyclops'].includes(n))return nearest[startTen()][n===glut?'Glutton':n===pirate?'Pirate':n];
   const dest=goal.value;
@@ -57,26 +100,11 @@ const bladePlan=(()=>{
   return home[n]?.[0]||([A,N].includes(dest)?latePin(n):null)||cryptPins[n]||poisonPins[n]||fireSites[n]?.[0]||iceSites[n]?.[0]||keepSites[n]?.[0]||latePin(n);
  }
  function order(i){
-  const dest=goal.value,held=huntPlan.weapon(i)?.[0],isKry=['northFire','earlyPirate'].includes(startTen());
-  if(i<5){
-   const human=isKry?pirate:glut;
-   let first=held===poison?human:held===disease?tyrant:held===acid?human:held===fire||held==='Magic Crystal Dagger'?tyrant:'Cyclops';
-   if(gearFirst()&&!held)first=human;
-   if(i===4&&held===acid&&[F,H,B].includes(dest))first='Ettin';
-   return [...new Set([first,human,'Cyclops',tyrant,pirate,glut,...(i===4?['Ettin']:[])])];
-  }
+  const dest=goal.value,held=huntPlan.weapon(i)?.[0];
+  if(middle(i))return midCamps(i,dest);
   const list=lines[dest][i-5];
   let first=gearFirst()?fast[dest][i-5]:list[0];
   const options=[first,...list];
-  if(i===5){
-   options.push(tyrant,glut,pirate,giants);
-   if(held===poison)first=isKry?pirate:glut;
-   if(held===fire&&[A,N].includes(dest))first='Blightscale';
-   if(held===disease&&[A,N].includes(dest))first=eye;
-  }
-  if(i===6&&held===fire&&[A,N].includes(dest))first='Blightscale';
-  if(i===6&&held===acid&&[T,K].includes(dest))first='Venomdrake';
-  if(i===6&&held===cold&&[B,H].includes(dest))first='Hellfiend';
   if(i>=8&&[H,B].includes(dest))options.push('Lich',red,devil);
   if(i>=9&&[K,T].includes(dest))options.push(black,'Infernal');
   if(i>=10&&dest===F)options.push('Demon','Infernal');
@@ -185,7 +213,7 @@ const bladePlan=(()=>{
  function earlyText(n){
   return ({
    batCave:'Both enemies reach Poison Dagger. Vampire Bats also reach Demon Claws and Magic Crystal Dagger. Check the mixed poison and acid pressure.',
-   earlyPirate:'Only ordinary Pirates can roll Poison Dagger. Swashbucklers and Captains reach Demon Claws, while Captains add Twisted Dagger.',
+   earlyPirate:'Pirates and Swashbucklers can roll Poison Dagger. Swashbucklers and Captains reach Demon Claws, while Captains add Twisted Dagger.',
    earlyGlut:'Regular Gluttons and Slaves reach Poison Dagger and Demon Claws. Shamans offer Twisted Dagger and Dagger of Dread.',
    earlyCyclops:'Cyclops can drop Poison Dagger, Magic Crystal Dagger and Demon Claws. Physical damage beats poison here. The level gap ends at 20.'
   })[n]||tenCamps[n][2];
@@ -203,15 +231,51 @@ const bladePlan=(()=>{
   const m=pack(n);
   const perkNames=[...new Set(m.flatMap(t=>mons[t].perks))].filter(p=>[area[0],'Executioner','Vampirism','Toxic Shell','Garrote','Lethal Toxins','Knowledge','Beastslayer','Consecration','Venomshock','Antacid','Nether Shield','Hazmat','Antitoxin','Lightning Field','Demon Blood','Frozen Heart','Iceshatter','Demonsbane'].includes(p));
   const specials=Object.entries(runeSources).filter(([,who])=>m.some(t=>who.includes(t)));
-  return '<p>'+(advice[n]||fallback)+'</p>'+perkNames.map(p=>'<div class="sub"><b>'+p+' tatters</b> · '+m.filter(t=>mons[t].perks.includes(p)).join(', ')+'</div>').join('')+specials.map(([item,who])=>'<div class="sub"><b>'+item+'</b> · '+m.filter(t=>who.includes(t)).join(', ')+'</div>').join('');
+  const local=middle(i)?({Yeti:'Fire gains 30% on this mix. Collect Ice Crystals for Frostgrave and keep a cold blade for Hell or Badlands.',Nightmare:'Cold gains 30%. Fire loses 30%.',Dretch:'The fire and acid mix favours cold over fire.',Centaur:'Poison and disease gain 25% on both types.',Golem:'Cold gains 15% on giants. Bank Executioner for humanoids and giants.','Orc Wizard':'Poison and disease gain 25% across the camp. Wizards also supply Knowledge.'})[n]:null;
+  return '<p>'+(local||advice[n]||fallback)+'</p>'+perkNames.map(p=>'<div class="sub"><b>'+p+' tatters</b> · '+m.filter(t=>mons[t].perks.includes(p)).join(', ')+'</div>').join('')+specials.map(([item,who])=>'<div class="sub"><b>'+item+'</b> · '+m.filter(t=>who.includes(t)).join(', ')+'</div>').join('');
+ }
+ function midReport(n,i){
+  const held=huntPlan.weapon(i),name=held?.[0],element=huntPlan.element(i);
+  const next=element==='Poison'?'Pirates clear the level penalty at 25, Gluttons at 30. Choose Gluttons for Dread or Tyrants for more Twisted rolls. Keep poison on humanoids over either skill 45 blade.':
+   element==='Fire'?'Consider the Yeti fringe from 25, especially at 30, then consider Blightscales with acid protection. Use a physical blade for Ettins if it beats 40 DPS.':
+   element==='Acid'?'Twisted gives 69 DPS on humanoids and 66 on beasts before penalties. Leave the Captain and Tyrant farm. Seek Dread on Shamans or Horrors, or keep acid for Venomdrakes.':
+   element==='Disease'?'Dread gives 80.8 DPS against both humanoids and beasts before penalties. Shift to Floating Horrors for Beastslayer, Antacid and crystal pieces as the gap closes at 35.':
+   element==='Cold'?'Cold Iron Knife reaches 91 DPS on Nightmares and 80.5 on giants. For upgrades, prefer Golems from 35–40 for Thieves Dagger and crystal leggings. Keep cold for Hell and Badlands.':
+   name==='Magic Crystal Dagger'?'Skip Cyclops once equipped. Death Tyrants unlock Twisted. Ettins add Dread and the crystal helmet. Both giant types in the Storm camp can drop either blade.':
+   'Use Cyclops or Nightmares for skill 40–45 blades. Switch to humanoids on Poison Dagger. If you already have competitive physical damage, skip straight to Death Tyrants or Ettins for skill 50–55.';
+  const stop={
+   [pirate]:'Only Captains reach Twisted. Move for Dread or the crystal helmet.',
+   [glut]:'Only Shamans reach Twisted, Dread and the crystal helmet. Both lower types reach Demon Claws.',
+   [tyrant]:'Every kill reaches Twisted, Holy Platemail and Magic Shield Vs Acid. Leave for Dread as soon as those needs are met.',
+   Cyclops:'The item ceiling is 45. Leave on Poison Dagger, Magic Crystal Dagger or Demon Claws.',
+   Nightmare:'Same weapon window as Cyclops. Cold gains 30% here, but no item 50 drops.',
+   Dretch:'Night Hags and Abishai reach Twisted. All three types can drop the skill 45 blades.',
+   Centaur:'Warriors reach Twisted, Dread and Cold Iron Knife. Ordinary Centaurs only reach item 45.',
+   Ettin:'Every kill reaches Twisted, Dread and Magic Crystal Helmet. Add Storm Giants for Cold Iron Knife and crystal gauntlets.',
+   [giants]:'Both types reach Twisted and Dread. Only Storm Giants reach Cold Iron Knife. The last penalty clears at 35.',
+   [eye]:'Every kill reaches Twisted, Dread, Cold Iron Knife and crystal gauntlets. Keep Corrosion Protector for acid routes.',
+   'Orc Wizard':'Wizards and Generals reach Dread, Cold Iron Knife and Thieves Dagger. Both still carry a penalty until 40.',
+   Golem:'Every kill reaches items 55–65. The penalty clears at 40.',
+   Yeti:'Yeti and Frost Troll both reach Twisted and Dread. Only Frost Troll reaches Cold Iron Knife. Nelm dilutes the farm.'
+  };
+  const rows=huntPlan.camps(i);
+  const exit=({[A]:'Floating Horrors for Beastslayer and Antacid',[N]:'Blightscales for scales and Vampirism',[B]:'the fire camps with cold damage',[H]:'the fire camps with cold damage',[T]:'Venomdrakes with acid damage',[K]:'Venomdrakes for Venomshock',[F]:'Frost Giants with fire or acid damage'})[goal.value];
+  const table=rows.map((t,j)=>{
+   const members=pack(t.n),hp=members.reduce((s,k)=>s+mons[k].hp,0);
+   const rolls=[50,55,60].map(l=>Math.round(sources(t.n,l).length*100000/hp));
+   return '<div class="member"><b>#'+(j+1)+' '+camp(t.n)+(t.n===n?' · selected':'')+(t.busy?' · contested':'')+'</b><small>'+(t.baseDps*t.hit).toFixed(1)+' DPS · '+Math.ceil(t.seconds)+'s travel · '+rolls.join(' / ')+' rolls</small></div>';
+  }).join('');
+  return '<div class="pad"><b class="gold">When to move on</b><p>'+next+'</p>'+(stop[n]?'<small>'+stop[n]+'</small>':'')+(i===6?'<p>Next for '+goal.value+' · '+exit+'.</p>':'')+'</div>'+
+   '<details><summary>Compare camps · '+(name||'Estimated blade')+'</summary><div class="pad"><p>Eligible kills per 100,000 damage in order · Twisted Dagger / Dagger of Dread / Cold Iron Knife. A roll means eligibility only. Actual drop rates vary.</p>'+table+
+   '<small>One kill per mapped type at level '+levels[i]+'. DPS includes element, damage perks and level penalties before stats and downtime. Ranking also weighs travel, competition, party size, equipment and your priority.</small></div></details>';
  }
  function compare(n,i){
   if(i<2)return '';
-  const candidates=i===2?['Magic Golden Dagger','Royal Dagger',poison,'Magic Crystal Knife']:i<=5?[poison,fire,'Magic Crystal Dagger',acid,disease,cold]:tracks[goal.value];
+  const candidates=i===2?['Magic Golden Dagger','Royal Dagger',poison,'Magic Crystal Knife']:middle(i)?[poison,fire,'Magic Crystal Dagger',acid,disease,cold]:tracks[goal.value];
   const equipped=i<3?openingPlan.weapon(i):huntPlan.weapon(i);
   const options=[...new Set([equipped?.[0],...candidates].filter(Boolean))].map(w).filter(Boolean);
   const hits=options.map(t=>[t,model20(n,t,levels[i]).output]).sort((a,b)=>b[1]-a[1]);
-  return '<details><summary>Compare Small Blades at this camp</summary><div class="pad">'+hits.map(([t,r])=>'<div class="member"><b>'+t[0]+(equipped?.[0]===t[0]?' · selected':'')+'</b><small>'+r.toFixed(1)+' DPS · '+(t[4]||'Physical')+' · Skill '+t[3]+'</small></div>').join('')+'<small>One kill of each mapped type at level '+levels[i]+'. Native element and level penalty only. These are weapons to bring, including future upgrades.</small></div></details>';
+  return (middle(i)?midReport(n,i):'')+'<details><summary>Compare Small Blades at this camp</summary><div class="pad">'+hits.map(([t,r])=>'<div class="member"><b>'+t[0]+(equipped?.[0]===t[0]?' · selected':'')+'</b><small>'+r.toFixed(1)+' DPS · '+(t[4]||'Physical')+' · Skill '+t[3]+'</small></div>').join('')+'<small>One kill of each mapped type at level '+levels[i]+'. Native element and level penalty only. These are weapons to bring, including future upgrades.</small></div></details>';
  }
  function stepKit(i){
   if(i<3)return '';
@@ -225,5 +289,5 @@ const bladePlan=(()=>{
  function firstUpgrade(name){
   return [poison,fire,acid,disease,cold,'Royal Dagger','Magic Crystal Dagger','Magic Crystal Knife'].includes(name);
  }
- return {earlyText,site,order,extend,prep,finish,sort,opportunities,guide,compare,stepKit,brief:()=>briefs[goal.value],targets:()=>tracks[goal.value].map(w),firstUpgrade};
+ return {middle,upgrade,earlyText,site,order,extend,prep,finish,sort,opportunities,guide,compare,stepKit,brief:()=>briefs[goal.value],targets:()=>tracks[goal.value].map(w),firstUpgrade};
 })();

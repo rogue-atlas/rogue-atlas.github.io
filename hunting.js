@@ -83,7 +83,10 @@ const huntPlan=(()=>{
    if(owned.has(name))continue;
    const old=slots.get(slot);
    let weight=0;
-   if(item.w){
+   if(item.w&&blades()&&bladePlan.middle(i)){
+    weight=bladePlan.upgrade(item.w,state);
+    if(!weight)continue;
+   }else if(item.w){
     if(w&&power(item.w)<=power(w)&&(i>=6||dps(item.w)<=dps(w)))continue;
     if(lv<35||lv<state.level-10)continue;
     weight=power(item.w)>=(w?power(w):0)?1.25:.6;
@@ -92,10 +95,15 @@ const huntPlan=(()=>{
    }else{
     if(req>70)continue;
     const better=preferred.some(e=>{let j=el.indexOf(e);return j>=0&&state.resist[j]<60&&item.stats[j+1]>(old?.stats[j+1]||0)});
-    if(better)weight=1;
+    if(better)weight=blades()&&bladePlan.middle(i) ? .55 : 1;
+    if(blades()&&bladePlan.middle(i)){
+     if(!weight&&/^Holy (Helm|Gauntlets|Leggings|Platemail)$/.test(name)&&(!old||old.stats[0]<item.stats[0]))weight=.45;
+     if(name==='Magic Shield Vs Acid'&&!old)weight=.7;
+    }
     if(!weight&&name.startsWith('Magic Crystal ')&&(!old||old.stats[0]<item.stats[0]))weight=.65;
     if(!weight&&['Leggings of Rage','Gauntlets of Rage'].includes(name)&&(!old||old.stats[0]<item.stats[0]))weight=.6;
     if(slot==='Cosmetic'&&!state.hasCharm&&(name===scholar||name===absorber||perksWanted.some(p=>item.perk?.startsWith(p+' '))))weight=.75;
+    if(blades()&&bladePlan.middle(i)&&req>state.level+5)weight*=.4;
     if(!weight)continue;
    }
    const special=specialSources[name]||runeSources[name];
@@ -116,12 +124,12 @@ const huntPlan=(()=>{
   return result;
  }
  const enoughMaterial={'Blue Dragon Scale':['Sparkscale','Blue Dragon'],'Black Dragon Scale':['Blightscale','Black Dragon'],'Red Dragon Scale':['Red Dragon'],'Green Dragon Scale':['Green Dragon'],'Ice Crystal':['Ice Dragon','Ice Devil','Greater Yeti','Frost Giant','Risen Frost','Ice Golem','Frost Troll','Snow Terror']};
- function upgrades(n,wanted){
+ function upgrades(n,wanted,mid){
   const result=new Map(),members=pack(n);
   for(const t of wanted){
    const yes=members.filter(k=>t.perk?mons[k].perks.includes(t.perk):t.special?t.special.includes(k):Math.abs(t.lv-mons[k].lv)<=5);
    if(!yes.length)continue;
-   const weight=t.weight*(.55+.45*yes.length/members.length);
+   const weight=t.weight*(mid?yes.length/members.length:.55+.45*yes.length/members.length);
    if((result.get(t.name)?.weight||0)<weight)result.set(t.name,{name:t.name,weight,yes});
   }
   return [...result.values()].sort((a,b)=>b.weight-a.weight);
@@ -131,7 +139,7 @@ const huntPlan=(()=>{
  function measure(n,i,rank,state,wanted){
   const names=pack(n),partyN=openingPlan.players(),cfg=openingPlan.settings;
   const hp=names.reduce((sum,k)=>sum+mons[k].hp,0);
-  const base=state.weapon?dps(state.weapon):Math.min(95,24+state.level*1.12);
+  const base=state.weapon?dps(state.weapon):blades()&&bladePlan.middle(i)?35+(state.level-20)*1.5:Math.min(95,24+state.level*1.12);
   const stat=1+Math.min(100,state.level+20)/50+Math.min(100,Math.max(10,state.level*2-20))/100+.05+state.str/100+state.dex/200;
   let duration=0,hurt=0,multiplier=0;
   for(const k of names){
@@ -146,9 +154,12 @@ const huntPlan=(()=>{
   const busy=blocked.has(coords(n));
   const time=(duration+cfg.swap*partyN*names.length)*(1+.16*Math.min(4,strain))/(busy?1-cfg.lost/100:1);
   const rate=hp/time*(1+state.xp/100);
-  const loot=upgrades(n,wanted);
+  const mid=blades()&&bladePlan.middle(i);
+  const loot=upgrades(n,wanted,mid);
   const value=loot.slice(0,5).reduce((v,t,j)=>v+t.weight/(1+j*.4),0);
-  return {n,i,rank,rate,pressure,hit:hp/multiplier,loot,value,busy};
+  // Weight coverage per 1,100 damage so high-HP packs give fewer rolls.
+  const coverage=mid?value*1100*names.length/hp:value;
+  return {n,i,rank,rate,pressure,hit:hp/multiplier,loot,value:coverage,busy,baseDps:base};
  }
  function travel(a,b){
   if(!a||!b)return 0;
@@ -187,12 +198,15 @@ const huntPlan=(()=>{
    options=uniqueCamps(options);
    const wanted=targets(i,stats[i]);
    const list=options.map((n,j)=>measure(n,i,j,stats[i],wanted));
-   const maxRate=Math.max(...list.map(t=>t.rate)),maxLoot=Math.max(1,...list.map(t=>t.value));
+   const maxRate=Math.max(...list.map(t=>t.rate));
+   // Scale eligible rolls by personal throughput, including time lost to competition.
+   if(blades()&&bladePlan.middle(i))for(const t of list)t.value*=t.rate/maxRate;
+   const maxLoot=Math.max(1,...list.map(t=>t.value));
    for(const t of list){
     // The guide encodes map access, progression and boss readiness. Preserve
     // its preference while comparing pace, gear and the cost of moving.
     const confidence=stats[i].items.length?1:.5;
-    const guide=(t.rank===0?1:.36/t.rank)*(confidence===1?(stats[i].items.length>=3?9:17):35)+(t.rank===0&&i===levels.length-1?20:0);
+    const guide=blades()&&bladePlan.middle(i)?0:(t.rank===0?1:.36/t.rank)*(confidence===1?(stats[i].items.length>=3?9:17):35)+(t.rank===0&&i===levels.length-1?20:0);
     const crowd=t.busy?openingPlan.settings.lost*.65:0;
     t.base=guide+(gearFirst()?42:76)*t.rate/maxRate+(gearFirst()?46:14)*t.value/maxLoot-crowd;
    }
@@ -330,7 +344,7 @@ const huntPlan=(()=>{
   draw();
  }
  return {plan,draw,summary,selector,note,onCard,changeWeapon,imported,clearPins:()=>pins.clear(),
-  weapon:i=>stats[i]?.weapon,element:i=>stats[i]?.element,
+  camps:i=>byStage[i],weapon:i=>stats[i]?.weapon,element:i=>stats[i]?.element,
   hasGear:i=>!!stats[i]?.items.length,
   relevant:(i,label)=>!stats[i]||(!stats[i].items.some(a=>a.name===label)&&(!label.endsWith(' tatter')||(stats[i].bonus.get(label.slice(0,-7))?.length||0)<3))};
 })();
