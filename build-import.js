@@ -95,21 +95,36 @@ const core={
  Hell:'Minion|Imp|Horned Devil|Cinderdrake|Red Dragon|Phoenix|Demon|Hell Spawn|Balron|Rune Warrior|Orcus|Hells Warden',
  Badlands:'Minion|Horned Devil|Cinderdrake|Red Dragon|Phoenix|Hellfiend|Hellbinder|Infernal|Demon Lord|Lava Beast|Rune Warrior|Juggernaut'
 };
-const routes=Object.entries(core).map(([name,list])=>({name,mobs:new Set(list.split('|'))}));
+// Only count sources the planner can actually send the player to.
+const mappedMixes=[...Object.values(groups),...Object.keys(data.spots).map(k=>k.split('|'))];
+const mappedMobs=new Set(mappedMixes.flat());
+const routes=Object.entries(core).map(([name,list])=>{
+ const mobs=new Set(list.split('|').filter(n=>mappedMobs.has(n)));
+ const mixes=mappedMixes.map(group=>group.filter(n=>mobs.has(n))).filter(group=>group.length);
+ return {name,mobs,mixes};
+});
 let recommendation=null;
 function chooseRoute(tasks){
  const ranks=routes.map(route=>({...route,score:0,reasons:[]}));
  for(const t of tasks){
   const matches=ranks.filter(r=>t.names.some(n=>r.mobs.has(n)));
   if(!matches.length||matches.length===ranks.length)continue;
-  // Each crafted piece and applied scroll counts once. A flexible level window
-  // can break a tie but cannot outweigh even one source-specific requirement.
+  // Weight flexible drops below specific sources. Duplicate scrolls raise cost
+  // without requiring another trip to the same camp.
   const copies=t.copies;
   for(const r of matches){
    const sourceCount=t.names.filter(n=>r.mobs.has(n)).length;
-   r.score+=t.lv ? 0.01 : copies+0.1*(sourceCount-1)/t.names.length;
+   r.score+=t.lv ? 0.35 : 1+0.5*(copies-1)+0.1*(sourceCount-1)/t.names.length;
    if(!t.lv)r.reasons.push(t.label.replace(/ tatters$/,''));
   }
+ }
+ // Reward the largest set of distinct needs available together at one mapped
+ // spawn, rather than treating several dispersed farms as a single stop.
+ for(const r of ranks){
+  const hits=r.mixes.map(mix=>tasks.filter(t=>mix.some(n=>t.names.includes(n))));
+  const best=hits.sort((a,b)=>b.length-a.length)[0]||[];
+  r.score+=0.5*Math.max(0,best.length-1);
+  r.shared=best.length;
  }
  ranks.sort((a,b)=>b.score-a.score||Number(b.name===goal.value)-Number(a.name===goal.value));
  return ranks[0].reasons.length?ranks[0]:null;
@@ -117,8 +132,8 @@ function chooseRoute(tasks){
 function routeNote(){
  const el=byId('buildReason');
  if(!recommendation){el.textContent='No clear match from specific drops. Choose your destination above.';return}
- const {name,reasons}=recommendation;
- el.textContent='Recommended for '+reasons.join(', ')+' · '+name+'. ';
+ const {name,reasons,shared}=recommendation;
+ el.textContent=name+' matches '+reasons.join(', ')+'. '+(shared>1?shared+' targets share one mapped spawn. ':'');
  if(goal.value===name)el.append('Change Destination above to override.');
  else{
   const btn=document.createElement('button');
@@ -177,6 +192,22 @@ function itemHint(e){
  const source=recipe&&Object.hasOwn(materials,recipe[0])?recipe[1]+' × '+recipe[0]:Array.isArray(fixed)?fixed.join(' / '):/^Banished (Helmet|Leggings|Shield|Gauntlets|Platemail)$/.test(e.name)?'Castle mobs':a[3]?'Item '+a[3]+' · enemies '+Math.max(1,a[3]-5)+'–'+(a[3]+5):'Source unconfirmed';
  return [source,a[4]?(a[2]==='Weapon'?'Skill ':'Wear at ')+a[4]:'',a[6]?'Innate '+perkText(a[6]):'',recipe&&!Object.hasOwn(materials,recipe[0])?'Recipe option · '+recipe[1]+' × '+recipe[0]:''].filter(Boolean).join(' · ');
 }
+function perkWarnings(){
+ const copies=new Map();
+ function record(name,tier,label){
+  if(!copies.has(name))copies.set(name,[]);
+  copies.get(name).push({tier,label});
+ }
+ for(const e of build){
+  const m=e.item?.[6]?.match(/^(.+) \(Tier (\d+)\)$/);
+  if(m)record(m[1],Number(m[2]),e.name+' (innate)');
+  if(e.extra)record(e.extra,e.tier,e.name+' (applied)');
+ }
+ return [...copies].filter(([,list])=>list.length>3).map(([name,list])=>{
+  const saving=list.filter(x=>x.label.endsWith('(applied)')).length&&list.every(x=>x.tier===list[0].tier)?' You can skip one application and save 250 tatters.':'';
+  return '<p class="warn">'+esc(name)+' appears '+list.length+' times on your gear. Only the highest three count. '+esc(list.map(x=>x.label).join(', '))+'.'+saving+' The checklist keeps the imported rolls.</p>';
+ }).join('');
+}
 function checklist(){
  return build.map((e,i)=>'<div class="buildItem"><small>'+esc(e.slot)+' · '+esc(e.rarity)+'</small><label><input type="checkbox" data-owned="'+i+'" '+(owned.has(i)?'checked':'')+'><b>'+esc(e.name)+'</b></label><small>'+esc(itemHint(e))+'</small>'+(e.extra?'<label><input type="checkbox" data-applied="'+i+'" '+(applied.has(i)?'checked':'')+'><span>'+esc(e.extra)+' '+['','I','II','III'][e.tier]+' · applied</span></label>':'')+'</div>').join('');
 }
@@ -215,7 +246,7 @@ function load(){
   build=next;owned.clear();applied.clear();
   recommendation=chooseRoute(needs());
   if(recommendation&&goal.value!==recommendation.name){goal.value=recommendation.name;rebuild()}
-  byId('buildItems').innerHTML=checklist();
+  byId('buildItems').innerHTML=perkWarnings()+checklist();
   byId('buildError').textContent='';
   show();
  }catch(err){
