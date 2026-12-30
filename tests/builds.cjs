@@ -18,6 +18,18 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
    return pvp.items.size;
   });
   const field=(i,k)=>'#slot'+i+' [data-k="'+k+'"]';
+  const ticks=await page.evaluate(()=>{
+   const b=pvp.blank();
+   b.gear[0]=pvp.normalize(0,{code:'w638',rarity:2,mastery:5,key:'Infectious',perk:'Epidemic',tier:2});
+   const a=calculate(b),d=statusDamage(a,100)[2];
+   b.gear[0].key='';
+   const noKey=calculate(b);
+   b.gear[0].mastery=0;
+   const base=calculate(b);
+   return [d.tick,d.total,a.disease.chance-noKey.disease.chance,statusDamage(noKey,100)[2].tick,
+    Math.round(a.averageHit/base.averageHit*1000),statusDamage(a,100)[0].active,statusDamage(a,100)[1].active];
+  });
+  assert.deepEqual(ticks,[42,4200,5,42,1025,false,false]);
   const rates=await page.evaluate(()=>{
    function check(code,key,perk,trinket){
     const b=pvp.blank();
@@ -88,6 +100,14 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   await page.click('.feature');await page.waitForSelector('#edit');
   assert.equal(await page.locator('.piece').count(),7);
   assert.match(await page.textContent('#stats'),/Poison chance53%/);
+  await page.click('[data-ticks] summary');
+  assert.ok(!await page.isVisible('[data-ticks] input'));
+  await page.selectOption('[data-ticks] select','manual');
+  await page.fill('[data-ticks] input','100');
+  assert.equal(await page.textContent('[data-effect=Bleed]'),'16.5');
+  assert.equal(await page.textContent('[data-effect=Poison]'),'37');
+  assert.equal(await page.textContent('[data-effect=Disease]'),'—');
+  assert.match(await page.textContent('[data-math]'),/370 damage over 20s/);
   const desc=await page.textContent('#summary');
   assert.ok(desc.includes('Toxic Shell'));
   const detail=page.url();
@@ -100,6 +120,14 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   assert.match(await page.textContent('#stats'),/Poison chance53%/);
   assert.match(await page.textContent('#stats'),/Disease chance0%/);
   assert.deepEqual(await page.evaluate(()=>build.gear.map(x=>x.code)),['w842','a238','a41','a828','a625','a447','a1033']);
+  await page.click('[data-ticks] summary');
+  await page.selectOption('[data-ticks] select','crit');
+  assert.equal(await page.textContent('[data-effect=Bleed]'),'241.82');
+  await page.selectOption('[data-ticks] select','manual');
+  await page.fill('[data-ticks] input','100');
+  await page.fill('#character [data-k=str]','99');
+  assert.equal(await page.textContent('[data-effect=Bleed]'),'—');
+  assert.equal(await page.textContent('[data-effect=Poison]'),'37');
   await page.fill('#description','Private copy');
   await page.click('#save');
   for(const mode of ['gear','xp']){

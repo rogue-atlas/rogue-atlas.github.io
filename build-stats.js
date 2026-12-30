@@ -86,14 +86,64 @@ function calculate(b){
  }
  const poison=status('Poison','Envenomation','Lethal Toxins','Venomous');
  const disease=status('Disease','Lycan','Epidemic','Infectious');
+ const averageHit=weapon?dps*weapon.stats[14]/1000*melee*(1+damage/100):0;
+ const tickBonus={
+  Garrote:b.str>=100?bonus('Garrote',[2.5,3,3.5]):0,
+  'Lethal Toxins':bonus('Lethal Toxins',[3,4,5]),
+  Epidemic:bonus('Epidemic',[3,4,5])
+ };
  const remaining=10+2*(b.level-1)-(b.str+b.dex+b.con-15);
- return {str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,handled,warnings,incoming};
+ return {averageHit,tickBonus,str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,handled,warnings,incoming};
 }
+// Status damage is conditional on one successful application. A refresh replaces
+// the timer, so full-duration damage must not be multiplied by attacks per second.
+function statusDamage(s,amount=s.averageHit){
+ return [
+  ['Bleed',s.bleed,'Garrote',7.5,1.5,4],
+  ['Poison',s.poison.chance,'Lethal Toxins',25,2,10],
+  ['Disease',s.disease.chance,'Epidemic',35,3,100]
+ ].map(([name,chance,perk,base,interval,count])=>{
+  const active=s.dps>0&&chance!==0;
+  const extra=s.tickBonus[perk],percent=base+extra;
+  const tick=active?amount*percent/100:0;
+  return {name,active,perk,extra,percent,interval,count,tick,total:tick*count};
+ });
+}
+function renderTicks(target,s,previous){
+ const panel=target.querySelector('[data-ticks]');
+ const input=panel.querySelector('input');
+ const hitType=panel.querySelector('select');
+ const fmt=n=>Number(n.toFixed(2)).toLocaleString('en-GB',{maximumFractionDigits:2});
+ panel.open=previous?.open||false;
+ input.value=previous?.querySelector('input').value||'';
+ hitType.value=previous?.querySelector('select').value||'normal';
+ function update(){
+  const manual=hitType.value==='manual';
+  input.parentElement.style.display=manual?'block':'none';
+  const amount=manual&&input.value!==''?Math.max(0,input.valueAsNumber):s.averageHit*(hitType.value==='crit'?s.critMult:1);
+  const rows=statusDamage(s,amount);
+  target.querySelector('[data-amount]').textContent=(manual&&input.value!==''?'Entered hit':hitType.value==='crit'?'Average critical hit':'Average hit')+' · '+fmt(amount)+' damage';
+  panel.querySelector('[data-math]').innerHTML=rows.map(row=>{
+   target.querySelector('[data-effect="'+row.name+'"]').textContent=row.active?fmt(row.tick):'—';
+   if(!row.active)return '';
+   return '<p><b>'+row.name+'</b> · '+fmt(row.percent)+'% of the hit every '+row.interval+'s<br>'+fmt(row.tick)+' × '+row.count+' ticks ≈ '+fmt(row.total)+' damage over '+row.interval*row.count+'s'+(row.extra?'<br>'+row.perk+' +'+fmt(row.extra)+' percentage points':'')+'</p>';
+  }).join('');
+ }
+ hitType.onchange=input.oninput=update;
+ update();
+}
+
 function renderStats(target,s){
+ const previous=target.querySelector('[data-ticks]');
  const fmt=n=>Math.round(n*100)/100;
  const grid=entries=>'<div class="stats">'+entries.map(([key,v])=>'<div><small>'+key+'</small><b>'+(typeof v==='number'?fmt(v):v)+'</b></div>').join('')+'</div>';
  const rate=proc=>proc.chance===null?'Unknown':proc.chance+'%';
  target.innerHTML=grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con],['Max HP',s.hp],['Armour',s.ac],['HP / tick',s.regen],['Weapon DPS',s.dps],['Melee',fmt(s.melee)+'×'],['Est. DPS',s.output],['Crit chance',fmt(s.crit)+'%'],['Crit damage',fmt(s.critMult)+'×'],['To hit',s.hit],['Bleed chance',fmt(s.bleed)+'%'],['Poison chance',rate(s.poison)],['Disease chance',rate(s.disease)]])+
+ '<div class="stats">'+['Bleed','Poison','Disease'].map(name=>'<div><small>'+name+' / tick</small><b data-effect="'+name+'"></b></div>').join('')+'</div>'+
+ '<small data-amount></small><details data-ticks><summary>Status damage breakdown</summary>'+
+ '<select aria-label="Triggering hit"><option value="normal">Average non-critical hit</option><option value="crit">Average critical hit</option><option value="manual">Enter observed PvP hit</option></select>'+
+ '<label>Hit damage<input type="number" min="0" step="any" placeholder="Use average hit"></label><div data-math></div>'+
+ '<small>Estimates per successful application. Totals assume no cure or refresh. Repeat hits refresh the timer without stacking. Weapon mastery affects the hit. Matching elemental bonuses are included in the estimated hit and added to the tick rate. Venomous, Infectious and Hemorrhaging affect chance only. Use an observed hit for enemy mitigation.</small></details>'+
  '<details><summary>Status chances per hit</summary><p>Poison · '+s.poison.detail+'</p><p>Disease · '+s.disease.detail+'</p><small>Before enemy prevention. Converted elements without a confirmed base chance show only known bonuses.</small></details>'+
  '<p>PvP leech '+s.life+'% · Weight '+s.weight+'/'+s.capacity+'</p>'+
  '<p>'+(s.element||'No weapon')+' · Before crits and target mitigation</p>'+
@@ -103,4 +153,5 @@ function renderStats(target,s){
  s.warnings.map(w=>'<p class="warn">'+w+'</p>').join('')+
  (s.keys.size?'<p class="mint">'+[...s.keys].map(k=>({Venomous:'+5% poison if enabled',Infectious:'+5% disease if enabled','Elemental Offense':'Ignore 5% matching resistance'})[k]||k).join(' · ')+'</p>':'')+
  (s.perks.size?'<details><summary>Active perks · '+s.perks.size+'</summary>'+[...s.perks].map(([k,tiers])=>'<p>'+k+' · '+tiers.slice(0,3).join(' / ')+(s.handled.has(k)?'':' · excluded from totals')+'</p>').join('')+'</details>':'');
+ renderTicks(target,s,previous);
 }
