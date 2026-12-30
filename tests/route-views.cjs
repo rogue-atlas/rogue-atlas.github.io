@@ -35,6 +35,13 @@ const path = require('node:path');
           const preferred = routeDrops(n, i).targets.find(w => loot.some(t => t.name === w[0]));
           if (preferred) check(stage.querySelector('.quickLoot').textContent.includes(preferred[0]), n + ' missing ' + preferred[0]);
         }
+        if (axes()) {
+          check(levels.length===13&&$('prep').textContent.includes('Axes'),'missing axe stages');
+          check(!/Dagger|Corrosion Shiv|Polearms|Trident|Small Blades|Demon Claws|Grips of Winter|Rune Sword|Sword of Ages|undefined|Super Duper Axe/.test($('route').textContent),'wrong axe advice');
+          check(!weapons.some(t=>t[2]===0||!Number.isFinite(dps(t))),'invalid axe');
+          check(sources('Black Dragon',85).join()==='Black Dragon','Inferno source');
+          check(sources('Death Tyrant',50).length===1&&sources('Death Tyrant',55).length===0,'Earth and Air window');
+        }
         if (swords()) {
           check(levels.length === 13 && $('prep').textContent.includes('Large Blades'), 'missing sword stages');
           check(!/Dagger|Corrosion Shiv|Polearms|Trident|Small Blades|Demon Claws|Grips of Winter|undefined/.test($('route').textContent), 'wrong family advice');

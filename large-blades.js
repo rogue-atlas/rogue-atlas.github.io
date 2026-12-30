@@ -70,13 +70,7 @@ function largeSwordData(){
  function guide(n,i){
   if(i===0)return travel(n)+'<p>Replace the starter with Golden Sword, Rapier or Long Sword. Katana gives 18.5 DPS at skill 13.</p>';
   if(i===1)return '<p>Bronze Longsword and Magic Long Sword both give 25 DPS. Prioritise Poison Blade at skill 25 for humanoids. Keep a physical blade for giants.</p>';
-  if(i===2)return tenSummary(n)+'<label>Usable sword at 10–19<select id="bladeTen">'+[...$('earlyTen').options].map(o=>'<option value="'+o.value+'" '+(o.selected?'selected':'')+'>'+o.text+'</option>').join('')+'</select></label><p>'+move(i)+'</p>'+tenLinks(n);
-  const group=pack(n);
-  const wanted=[area[0],'Beastslayer','Antacid','Hazmat','Knowledge','Antitoxin','Venomshock','Demon Blood','Frozen Heart','Iceshatter','Lightning Field','Demonsbane','Vampirism','Consecration'];
-  return group.map(k=>{
-   const rewards=[...mons[k].perks.filter(p=>wanted.includes(p)).map(p=>p+' tatters'),...Object.entries({...specialSources,...runeSources}).filter(([,who])=>who.includes(k)).map(([name])=>name)];
-   return rewards.length?'<p><b>'+k+'</b> · '+rewards.join(' · ')+'</p>':'';
-  }).join('');
+  return weaponStageGuide(n,i,'sword',move);
  }
  function move(i){
   const held=i===2?openingPlan.weapon(i):huntPlan.weapon(i);
@@ -95,13 +89,7 @@ function largeSwordData(){
    default:return i===2?'Take Poison Blade or Soulrender to humanoids. With physical damage, use Cyclops for Serpent Sword or Flaming Sword.':'Cyclops reach both skill 45 elemental swords. Tyrants add Darkness Falls. Ettins reach Lightning Sword and the crystal helmet.';
   }
  }
- function midReport(n,i){
-  const rows=huntPlan.camps(i).map((t,j)=>{
-   const drop=t.loot.find(x=>weapons.some(w=>w[0]===x.name));
-   return '<div class="alt"><b>#'+(j+1)+' '+camp(t.n)+'</b><p>'+(t.baseDps*t.hit).toFixed(1)+' DPS · '+Math.round(t.pressure)+' incoming · '+Math.ceil(t.seconds)+'s travel</p><small>'+(drop?drop.name+' from '+drop.yes.join(', '):'No tracked weapon upgrade')+'</small></div>';
-  }).join('');
-  return '<div class="pad"><b class="gold">When to move on</b><p>'+move(i)+'</p>'+(i===6?'<small>'+exits[goal.value][0]+'</small>':'')+'</div><details><summary>Compare camps · '+(huntPlan.weapon(i)?.[0]||'Estimated sword')+'</summary><div class="pad">'+rows+'<small>One kill per mapped type. Damage includes element, level gap and equipped damage perks before stats.</small></div></details>';
- }
+ function midReport(n,i){return weaponCampReport(i,move,exits,'sword')}
  function target(d){
   const set=kits[d][0],boss=mons[area[2]];
   const element=({[H]:'Cold',[B]:'Cold',[F]:'Fire'})[d];
@@ -120,5 +108,5 @@ function largeSwordData(){
  function next(name,kry){
   return ['Poison Blade','Soulrender',acid].includes(name)?kry?'Pirate':'Glutton':name===dark?'Death Tyrant':name?'Cyclops':null;
  }
- return {target,preference,kits,tracks,briefs,endgame,exits,entry,early,middle,weight,earlyText,guide,midReport,next};
+ return {family:"Sword",title:"Large Blades",target,preference,kits,tracks,briefs,endgame,exits,entry,early,middle,weight,earlyText,guide,midReport,next};
 }

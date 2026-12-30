@@ -29,7 +29,7 @@ const openingPlan=(()=>{
  function nextLeg(n){
   if(!guided()&&!blades())return null;
   const w=weaponAt[2]?.[0],kry=region(n)===4;
-  const name=swords()?bladePlan.next(w,kry):blades()?(w==='Poison Dagger'||w==='Twisted Dagger'?(kry?'Pirate':'Glutton'):['Demon Claws','Magic Crystal Dagger','Dagger of Dread'].includes(w)?'Death Tyrant':w?'Cyclops':null):w==='Energy Trident'?'Cyclops':w==='Poison Trident'?(kry?'Pirate':'Glutton'):w==='Diseased Spear'?(['southFire','earlyGlut'].includes(n)?'Glutton':n==='earlyPirate'?'Pirate':'Death Tyrant'):null;
+  const name=blades()&&bladePlan.next?bladePlan.next(w,kry):blades()?(w==='Poison Dagger'||w==='Twisted Dagger'?(kry?'Pirate':'Glutton'):['Demon Claws','Magic Crystal Dagger','Dagger of Dread'].includes(w)?'Death Tyrant':w?'Cyclops':null):w==='Energy Trident'?'Cyclops':w==='Poison Trident'?(kry?'Pirate':'Glutton'):w==='Diseased Spear'?(['southFire','earlyGlut'].includes(n)?'Glutton':n==='earlyPirate'?'Pirate':'Death Tyrant'):null;
   if(!name)return null;
   return {...trip(n,null,nearest[n][name],kry&&name==='Pirate'?4:1),name};
  }

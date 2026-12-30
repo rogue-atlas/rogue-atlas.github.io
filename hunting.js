@@ -215,7 +215,7 @@ const huntPlan=(()=>{
   return seconds+(underground(from)!==underground(to)?cfg.hop:0);
  }
  function prepare(){
-  pool=catalog.filter(x=>x.slot==='Weapon'?x.family===family.value&&x.w&&(!swords()||equipment.get(x.name)===x&&(x.lv>0||x.name==='Rune Sword')):slotNames.includes(x.slot));
+  pool=catalog.filter(x=>x.slot==='Weapon'?x.family===family.value&&x.w&&(!(axes()||swords())||equipment.get(x.name)===x&&(x.lv>0||x.name==='Rune Sword')):slotNames.includes(x.slot));
   stats=levels.map((l,i)=>i<3?null:profile(i));
   // Keep route-specific progression rules, maps and example gear in sync.
   for(let i=5;i<levels.length;i++){
@@ -255,7 +255,7 @@ const huntPlan=(()=>{
     const guide=blades()&&bladePlan.end(i)?bladePlan.endGuide(t.n,i):blades()&&bladePlan.late(i)?bladePlan.routeWeight(t.n,i)*(gearFirst()?22:14):blades()&&bladePlan.middle(i)?0:(t.rank===0?1:.36/t.rank)*(confidence===1?(stats[i].items.length>=3?9:17):35)+(t.rank===0&&i===levels.length-1?20:0);
     const crowd=t.busy?openingPlan.settings.lost*.65:0;
     const push=blades()&&(bladePlan.late(i)||bladePlan.end(i))&&gearFirst();
-    t.base=guide+(swords()&&!t.busy?bladePlan.preference(t.n,i,stats[i]):0)+(i>=5&&!t.busy?routeGoals.preference(t.n,stats[i]):0)+(push?26:gearFirst()?42:76)*t.rate/maxRate+(push?52:gearFirst()?46:14)*t.value/maxLoot-crowd;
+    t.base=guide+(blades()&&bladePlan.preference&&!t.busy?bladePlan.preference(t.n,i,stats[i]):0)+(i>=5&&!t.busy?routeGoals.preference(t.n,stats[i]):0)+(push?26:gearFirst()?42:76)*t.rate/maxRate+(push?52:gearFirst()?46:14)*t.value/maxLoot-crowd;
    }
    const pin=pins.get(lockKey(i));
    if(pin&&options.includes(pin))picks[i]=pin;else delete picks[i];
