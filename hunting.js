@@ -168,6 +168,22 @@ const huntPlan=(()=>{
   const rate=hp/time*(1+state.xp/100);
   const mid=blades()&&(bladePlan.middle(i)||bladePlan.late(i));
   const loot=upgrades(n,wanted,mid);
+  // The route knows which weapon unlocks the next hunt. Generic eligibility
+  // alone gives many weapons the same weight, leaving catalogue order to decide.
+  if(guided()&&i>=3){
+   const priority=routeDrops(n,i).targets.map(w=>w[0]);
+   const rank=x=>{const k=priority.indexOf(x.name);return k<0?Infinity:k};
+   const first=loot.find(t=>rank(t)===0);
+   if(first&&i>=5){
+    const blade=equipment.get(first.name)?.w;
+    const boss=mons[area[2]];
+    const payoff=blade?dps(blade)*mult(boss,blade[4]):0;
+    const best=Math.max(...weapons.map(t=>dps(t)*mult(boss,t[4])));
+    // Reward the route's strongest boss matchup only while it is missing.
+    if(payoff>=best&&best>0)first.weight+=2.5;
+   }
+   loot.sort((a,b)=>b.weight-a.weight||rank(a)-rank(b)||a.name.localeCompare(b.name));
+  }
   const value=loot.slice(0,5).reduce((v,t,j)=>v+t.weight/(1+j*.4),0);
   // Weight coverage per 1,100 damage so high-HP packs give fewer rolls.
   const coverage=blades()&&bladePlan.late(i)
@@ -266,7 +282,7 @@ const huntPlan=(()=>{
  }
  function summary(){
   const route=rows.slice(3).map((list,k)=>[k+3,picks[k+3]||list[0]]);
-  $('huntPath').innerHTML=route.map(([i,n])=>'<a href="#s'+i+'"><b>'+levels[i]+'</b> '+escape(camp(n))+(picks[i]?' · pinned':'')+'</a>').join('');
+  $('huntPath').innerHTML=route.map(([i,n])=>'<a href="#s'+i+'"><b>'+levels[i]+'</b> '+escape(camp(n))+(picks[i]?' · pinned':'')+'</a>').join('')+(abyss()?'<a href="#destinationStep"><b>'+keepStart()+'</b> Abyss Keep</a>':'');
   $('modeHint').hidden=true;
   renderEditor();
  }

@@ -160,7 +160,7 @@ function itinerary(tasks){
    const target=Math.max(...hits.map(h=>Math.min(...h.who.map(lv))));
    const aim=Math.max(1,Math.min(70,Math.max(target-(gearFirst()?35:20),high-(gearFirst()?50:30))));
    const i=c.i??Math.max(0,levels.findLastIndex(l=>l<=aim));
-   const at=levels[i],end=(levels[i+1]||71)-1;
+   const at=levels[i],end=stageLast(i);
    const gap=c.members.reduce((s,n)=>s+pen(lv(n),at),0)/c.members.length;
    const overlap=hits.reduce((s,h)=>s+h.who.length/c.members.length,0);
    const fit=hits.reduce((s,h)=>s+(h.t.lv?Math.min(...h.who.map(n=>Math.abs(lv(n)-h.t.lv))):0),0);
@@ -229,7 +229,7 @@ function show(){
   const type=dragonTrip?'Detour':s.main?'On route':s.n?'Alternative':'Detour';
   const hit=s.hits.map(({t,who})=>'<div><b>'+esc(t.text)+'</b> · '+esc(t.label==='Banished armour'?'Castle mobs':t.label==='Ice Crystal'?'WWL area':who.join(', '))+'</div>').join('');
   const tripNote=dragonTrip?'<small>Return to Toxicum once you have '+esc(s.hits.map(h=>h.t.text).join(' and '))+'.'+(s.hits.some(h=>key(h.t.label)==='garrote tatters')?' Blue Dragons also drop Garrote tatters.':'')+'</small>':'';
-  const line='<div class="cap">'+type+' · Level '+levels[s.i]+'–'+((levels[s.i+1]||71)-1)+'</div><b class="gold">'+esc(title)+'</b> '+map(s.point,'')+hit+tripNote;
+  const line='<div class="cap">'+type+' · Level '+levels[s.i]+'–'+stageLast(s.i)+'</div><b class="gold">'+esc(title)+'</b> '+map(s.point,'')+hit+tripNote;
   const stage=byId('s'+s.i);
   stage.querySelector('.card .pad').insertAdjacentHTML('afterbegin','<div class="buildStop crystal"><small>Imported build</small>'+line+'</div>');
   return '<div class="alt">'+line+'<small>'+esc(s.members.map(n=>n+' '+(data.monsters[n]?.[0]||mons[n]?.lv||'')).join(' · '))+'</small><div class="row"><a href="#s'+s.i+'">View stage ↓</a>'+(s.n&&!s.main?'<button class="mini" data-use="'+s.i+'" data-row="'+rows[s.i].indexOf(s.n)+'">Use this camp</button>':'')+'</div></div>';

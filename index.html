@@ -23,7 +23,7 @@
 #viewMode button{background:transparent;color:var(--mut);font-weight:600;border:0;padding:6px 15px}
 #viewMode button[aria-pressed=true]{background:var(--gold);color:#151a1f}
 #viewMode button:hover:not([aria-pressed=true]){color:#fff}
-.quickGoal,.quick,#settingsButton,.simple #intel,.simple #prep,.simple #modeHint,.simple #modeHint+.row,.simple #route>:not(.stage),.simple .stage:not(.expanded)>.card,.simple:not(.showSettings) :is(#openBox,#huntBox),.simple #openBox>:not(details),.simple #huntBox>:not(details),.simple #huntBox>details:last-child{display:none}
+.quickGoal,.quick,#settingsButton,.simple #intel,.simple #prep,.simple #modeHint,.simple #modeHint+.row,.simple .stage:not(.expanded)>.destinationFull,.simple .stage:not(.expanded)>.card,.simple:not(.showSettings) :is(#openBox,#huntBox),.simple #openBox>:not(details),.simple #huntBox>:not(details),.simple #huntBox>details:last-child{display:none}
 .simple:has(#family option:checked:is([value="Axe"],[value="Blunt"],[value="Sword"])) main>div>.title>h2:first-child::after{content:" · Draft";color:var(--gold);font-size:.65em}
 .simple .banner{padding:19px 0 42px}
 .simple h1{font-size:clamp(30px,3vw,44px);margin:5px 0}
@@ -45,6 +45,7 @@
 .quick small{display:block}
 .quickLoot{font-size:14px;color:#c4d4df}
 .quickLoot span{color:var(--mint);padding:0 3px}
+.destinationFull{grid-column:2;min-width:0}
 .simple .expanded>.card{grid-column:2;margin-bottom:16px}
 .simple .stage:hover{background:#101c26}
 .simple .quickGoal{display:block;grid-column:1/-1;order:5;margin:12px 0;padding:12px 16px;background:#112529;border-left:3px solid var(--mint);color:#c4d4df}
@@ -73,7 +74,7 @@
  .quick b{font-size:15px}
  .quickLoot{font-size:13px;grid-column:1/-1}
  .quick button{grid-row:1;padding:5px 7px}
- .simple .expanded>.card{grid-column:1/-1}
+ .simple .expanded>.card,.destinationFull{grid-column:1/-1}
  .simple #settingsButton{margin-left:3px;font-size:12px;padding:6px}
  .simple #buildBox>summary{font-size:12px}
  .simple .title h2{font-size:21px}
@@ -180,7 +181,7 @@ function draftOrder(v,i){
 let list=gearFirst()&&i>=5?upgradeCamps(i):v.split('|');
 return list.map((n,k)=>[n,rank(n,i,k)]).sort((a,b)=>b[1]-a[1]).map(a=>a[0])}
 function earlyDragonPlan(){
-return '<p class="cap">Level 40–44 · early Rage drops</p><p>Only Black Dragons in this mix can drop Rage equipment and Wall of Darkness. Black Dragons deal 25% more and take 25% less at 40. Duskwyrms have no gap penalty. The dragon penalty starts shrinking at 51 and ends at 60.</p><p class="gold">Prioritise the early switch only with strong acid protection and effective undead damage. If dragon kills are slow, return to Blightscales for scales'+(family.value==='Polearm'?' and Flameforged Lance':'')+'. Black Dragon Armor requires level 45.</p><p>From 45 · replace the temporary chest. Prioritise missing Rage pieces, then return to the fastest XP camp once upgrades are secured.</p>'}
+return '<p class="cap">Level 40–44 · early Rage drops</p><p>Prioritise Battlespear of Rage for Abyss Keep. Only Black Dragons in this mix can drop it, Rage armour and Wall of Darkness. Black Dragons deal 25% more and take 25% less at 40. Duskwyrms have no gap penalty. The dragon penalty starts shrinking at 51 and ends at 60.</p><p class="gold">Prioritise the early switch only with strong acid protection and effective undead damage. If dragon kills are slow, return to Blightscales for scales'+(family.value==='Polearm'?' and Flameforged Lance':'')+'. Black Dragon Armor requires level 45.</p><p>From 45 · replace the temporary chest. Prioritise missing Rage pieces, then return to the fastest XP camp once upgrades are secured.</p>'}
 function pushPlan(n,i){
 if(n==='Black Dragon'&&i===7)return earlyDragonPlan();
 if(n==='Floating Horror')return '<p class="cap">Corrosion Protector · Antacid · Beastslayer</p><p>Use a beast weapon and the acid shield. Move to Blightscales once acid resistance and undead damage support the switch. Ettins supply Serpent Staff and Magic Crystal Helmet if needed.</p>';
@@ -562,7 +563,7 @@ let v=lateText[n];
 if(!v)return '<p>'+why(n,i)+'</p><p class="gold">Keep farming the Energy Trident and acid shield. Once they are available, switch to Ettins or go straight to Horrors at 35 if ready.</p>';
 let main=[null,null,null,null,null,'Ettin','Floating Horror','Blightscale','Black Dragon'][i];
 return '<p class="cap">'+(n===main?v[0]:'Alternative · '+n)+'</p><p>'+v[1]+'</p><p class="gold">'+v[2]+'</p>'+(i===5&&n==='Ettin'&&branch(5)!=='Energy Trident'?'<p class="warn">No electric weapon selected. Farm an upgrade first if damage is poor.</p>':'')}
-function keepFinish(){return '<div class="card pad"><div class="cap">Level 60–70 · destination</div><h2>Enter Abyss Keep</h2><p>'+map([216,1544],'Surface · ')+' &nbsp; '+keepLink+'</p>'+finalGear()+'<p>The map labels these approaches Water Castle. Check '+map([249,1542],'south access · ')+' or '+map([261,1450],'north access · ')+'. The latest encounter list has no Keep spawn groups. Treat the enemies below as a threat list, not separate farmable camps.</p><hr><b>Polearms against beasts</b><p>Use Battlespear of Rage at skill 75 (112 adjusted base DPS against beasts), Lich Staff at 70 (100) or Trident of Poseidon at 60 (77). Keep Beastslayer equipped. Its 11–15% bonus is separate from the displayed weapon values.</p>'+['Duskmaw','Voidmaw','Abyssal Disciple','Void Disciple','Abyssal Ravager','Obsidian Leviathan'].map(n=>{let m=mons[n];return '<div class="member"><b>'+n+' · '+m.lv+'</b><small>'+m.atk+' · '+m.hp.toLocaleString('en-GB')+' HP · +'+Number((100*pen(m.lv,60)).toFixed(1))+'% taken at 60 / +'+Number((100*pen(m.lv,70)).toFixed(1))+'% at 70</small></div>'}).join('')+'<p>Nether Shield sources · Voidmaw and Duskmaw. The boss still deals 25% extra and takes 25% less at 70.</p><a href="#prep">Review the resistance sets ↑</a></div>'}
+function keepFinish(){return '<div class="card pad"><div class="cap">Level '+keepStart()+'–70 · estimated entry</div><h2>Enter Abyss Keep</h2><p>Move as soon as Battlespear of Rage is usable at skill 75 and you can sustain mixed acid and dark damage. Farm Nether Shield here before the boss.</p><p>'+map([216,1544],'Surface · ')+' &nbsp; '+keepLink+'</p>'+finalGear()+'<p>The map labels these approaches Water Castle. Check '+map([249,1542],'south access · ')+' or '+map([261,1450],'north access · ')+'. The latest encounter list has no Keep spawn groups. Treat the enemies below as a threat list, not separate farmable camps.</p><hr><b>Polearms against beasts</b><p>Use Battlespear of Rage at skill 75 (112 adjusted base DPS against beasts), Lich Staff at 70 (100) or Trident of Poseidon at 60 (77). Keep Beastslayer equipped. Its 11–15% bonus is separate from the displayed weapon values.</p>'+['Duskmaw','Voidmaw','Abyssal Disciple','Void Disciple','Abyssal Ravager','Obsidian Leviathan'].map(n=>{let m=mons[n];return '<div class="member"><b>'+n+' · '+m.lv+'</b><small>'+m.atk+' · '+m.hp.toLocaleString('en-GB')+' HP · +'+Number((100*pen(m.lv,60)).toFixed(1))+'% taken at 60 / +'+Number((100*pen(m.lv,70)).toFixed(1))+'% at 70</small></div>'}).join('')+'<p>Nether Shield sources · Voidmaw and Duskmaw. The boss still deals 25% extra and takes 25% less at 70.</p><a href="#prep">Review the resistance sets ↑</a></div>'}
 function site(n){if(blades())return bladePlan.site(n);if(castle()&&keepSites[n])return keepSites[n][0];if(frostRoute()&&iceSites[n])return iceSites[n][0];if(fireRoute()&&fireSites[n])return fireSites[n][0];if(necro()){if(n==='Ilithid')return southRoute()?[1000,1528]:[824,232];if(cryptPins[n])return cryptPins[n];if(latePin(n))return latePin(n)}if(toxic()&&poisonPins[n])return poisonPins[n];if(abyss()&&latePin(n))return latePin(n);let key=({'Swashbuckler':'Pirate','Glutton Slave':'Glutton','Death Tyrant':'Death Tyrant','Cyclops':'Cyclops'})[n];return guided()&&key?nearest[startTen()][key]:null}
 const point=n=>site(n)||starts[n]?.[0]||mons[n].pts[0],pack=n=>groups[point(n)],uniqueCamps=list=>list.filter((n,i)=>list.findIndex(t=>String(point(t))===String(point(n)))===i);
 function camp(n){if(blades()&&!starts[n]){const ref=(goal.value==='Frostgrave Ruins'?iceSites[n]:goal.value==='Banished Knight Castle'?keepSites[n]:null)||fireSites[n]||iceSites[n]||keepSites[n];if(ref)return ref[1].replace('Lava · Dragonfire Spear','Lava · Corrosion Shiv');if(cryptNames[n])return cryptNames[n];if(poisonNames[n])return poisonNames[n]}if(castle()&&keepSites[n])return keepSites[n][1];if(frostRoute()&&iceSites[n])return iceSites[n][1];if(fireRoute()&&fireSites[n])return fireSites[n][1];if(necro()&&cryptNames[n])return cryptNames[n];if(toxic()&&poisonNames[n])return poisonNames[n];if(starts[n])return starts[n][1];
@@ -572,9 +573,36 @@ return a.length===1?n:n+' camp'}
 const xpTable=[0,2000,4000,6000,8000,10000,15000,20000,25000,30000,35000,50000,65000,80000,95000,110000,150000,190000,230000,270000,310000,460000,610000,760000,910000,1060000,1310000,1560000,1810000,2060000,2310000,2660000,3010000,3360000,3710000,4060000,4660000,5260000,5860000,6460000,7060000,8060000,9060000,10060000,11060000,12060000,13610000,15160000,16710000,18260000,19810000,21910000,24010000,26110000,28210000,30310000,32960000,35610000,38260000,40910000,43560000,46760000,49960000,53160000,56360000,59560000,63310000,67060000,70810000,74560000,78310000,82610000,86910000,91210000,95510000,99810000,104710000,109610000,114510000,119410000,124310000,129760000,135210000,140660000,146110000,151560000,157560000,163560000,169560000,175560000,181560000,188110000,194660000,201210000,207760000,214500000,221600000,228700000,235800000,242900000,250000000,400000000,750000000,1400000000,2500000000,5000000000];
 // Fresh start at zero. Level 5 is player-confirmed. Later thresholds extrapolate this indexing.
 function cumulativeXP(level){return level===1?0:xpTable[level]}
-function stageXP(i){return cumulativeXP(levels[i+1]||70)-cumulativeXP(levels[i])}
+// Timed farms and destination encounters are separate. A destination may
+// lack a mapped spawn mix, so it must not need a synthetic ranked camp.
+function keepStart(){return gearFirst()?55:65}
+function stageEnd(i){return levels[i+1]||(abyss()?keepStart():70)}
+function stageLast(i){return stageEnd(i)===70?70:stageEnd(i)-1}
+function destinationStep(){
+ const keep=goal.value==='Abyss Keep',boss=area[2];
+ const link=keep?keepLink:map(point(boss)||bladePlan.site(boss),'⌖ ');
+ const range=abyss()?keepStart()+'–70':'Goal';
+ const title=keep?'Enter Abyss Keep':goal.value+' · '+boss;
+ const entry=keep?'<div class="quickLoot">'+(abyss()?'Battlespear of Rage from Black Dragons · Skill 75 · ':'')+'Acid and dark resistance · Beastslayer<br>Nether Shield tatters from Duskmaws and Voidmaws</div>':
+  '<div class="quickLoot">'+area[1]+' resistance · '+area[0]+'</div>';
+ const note=abyss()?'Entry level is an estimate. Move as soon as the spear is usable and your defences cover both elements. Aim for 60% dark against '+boss+'.':keep?boss+' · Aim for 60% dark.':'';
+ return '<section id="destinationStep" class="stage"><div class="lvl"><b>'+(abyss()?'LEVEL':'')+'</b>'+range+'</div>'+
+  '<div class="quick"><div><b>'+title+'</b> '+link+'</div>'+entry+'<button class="mini" data-quick="goal" aria-label="Destination details" aria-expanded="false">Details</button></div>'+
+  (note?'<div class="quickGoal">'+note+'</div>':'')+'<div class="destinationFull"></div></section>';
+}
+function renderDestination(){
+ const route=$('route');
+ route.insertAdjacentHTML('beforeend',destinationStep());
+ const full=$('destinationStep').querySelector('.destinationFull');
+ // Preserve the existing interactive gear calculators and encounter links.
+ for(const node of [...route.children])if(!node.classList.contains('stage'))full.append(node);
+ if(!full.children.length){
+  full.innerHTML='<div class="card pad"><h3>'+area[2]+'</h3><p>'+area[8]+'</p></div>';
+ }
+}
+function stageXP(i){return cumulativeXP(stageEnd(i))-cumulativeXP(levels[i])}
 function xpInfo(n,i){
-let start=levels[i],end=levels[i+1]||70,need=stageXP(i),names=pack(n),avg=names.reduce((s,k)=>s+mons[k].hp,0)/names.length;
+let start=levels[i],end=stageEnd(i),need=stageXP(i),names=pack(n),avg=names.reduce((s,k)=>s+mons[k].hp,0)/names.length;
 return '<div class="sub mint">'+(i?'Estimated ':'')+need.toLocaleString('en-GB')+' XP to level '+end+' · '+(names.length>1?'~':'')+Math.ceil(need/avg).toLocaleString('en-GB')+' kills at base XP</div><small>'+(names.length>1?'Equal mix assumed. ':'')+'Full personal damage from the start of level '+start+'. '+(i?'Assumed cumulative target: '+cumulativeXP(end).toLocaleString('en-GB')+' XP.':'')+'</small>'+(i===0?'<details><summary>Adjust the kill mix</summary><div class="pad"><p>Enter relative kill counts from a typical rotation. Set absent enemies to zero. The estimate assumes you deal all damage.</p><div class="grid">'+names.map(k=>'<label>'+k+' · '+mons[k].hp+' HP<input type="number" min="0" value="1" data-hp="'+mons[k].hp+'"></label>').join('')+'</div><p class="mint" id="estimate"></p><small>Use 2× only if double XP lasts to level 5. <a target="_blank" href="https://traecneh.github.io/Project-Rogue-Codex/data/player_tables.json">XP table ↗</a></small></div></details>':'')}
 function refreshMix(){
 let out=$('estimate');if(!out)return;
@@ -592,9 +620,9 @@ function windowInfo(n,i){if(blades())return bladePlan.opportunities(n,i);if(stag
 if(guided()&&i>=5)return '';if(guided()&&i===2)return tenDrops(n);if(guided()&&i===1)return middleLoot(n);if(!guided()||i<2||i>5||i>2&&branch(i)==='Energy Trident')return '';
 let want=i===2?[['Poison Trident',30],['Diseased Spear',35]]:[['Energy Trident',45],['Magic Shield Vs Acid',40]];
 return want.map(([item,l])=>'<div class="sub"><b class="gold">'+item+'</b> · '+(sources(n,l).join(', ')||'No eligible enemy')+'</div>').join('')}
-function info(n,i){
+function routeDrops(n,i){
 let members=pack(n),pairs=members.map(t=>loot(t)),merge=j=>[...new Set(pairs.flatMap(pair=>pair[j]))],ws=merge(0),as=merge(1);
-const step=gearFirst()&&abyss()&&i>=5?({'Floating Horror':6,Blightscale:7,'Black Dragon':8,Ettin:5}[n]||i):i;
+const step=abyss()&&i>=5?({'Floating Horror':6,Blightscale:7,'Black Dragon':8,Ettin:5}[n]||i):i;
 if(blades())bladePlan.sort(ws,as,n,i);else if(castle()&&i>=3)castlePriority(ws,as,n,i);else if(frostRoute()&&i>=3)icePriority(ws,as,n,i);else if(fireRoute()&&i>=3){
 let top=(arr,keys)=>arr.sort((a,b)=>(keys.indexOf(a[0])+1||99)-(keys.indexOf(b[0])+1||99));
 if(i>=5){
@@ -604,12 +632,16 @@ top(ws,i<5?['Energy Trident','Magic Crystal Spear','Diseased Spear']:['Trident o
 top(as,['Ethereal Shield','Helmet of Annihilation','Leggings of Rage','Magic Plate Vs Fire','Fire Shield','Magic Shield Vs Cold',...crystal]);
 }else if(necro()&&i>=5)cryptPriority(ws,as,n);else if(toxic()&&i>=3)poisonPriority(ws,as,n,i);else if(guided())priority(ws,as,step);
 let targets=abyss()&&!(gearFirst()&&i>=5)&&step>=3&&step<=5&&branch(i)==='Energy Trident'?ws.filter(w=>w[0]==='Serpent Staff'):ws;
+return {members,ws,as,targets}
+}
+function info(n,i){
+let {members,ws,as,targets}=routeDrops(n,i);
 let items=[...(members.some(t=>['Sparkscale','Blue Dragon'].includes(t))?['Blue Dragon Scale']:[]),...(members.includes('Banished Soldier')?['Banished armour']:[]),...trinkets.filter(t=>specialSources[t[0]]&&trinketSources(t,members).length).map(t=>t[0]),...(castle()&&i>=5?[...new Set(members.flatMap(t=>mons[t].perks))].filter(t=>['Venomshock','Lightning Field'].includes(t)):frostRoute()&&i>=5?[...new Set(members.flatMap(t=>mons[t].perks))].filter(t=>['Iceshatter','Frozen Heart','Knowledge','Demonsbane','Demon Blood'].includes(t)):fireRoute()&&i>=5?[...new Set(members.flatMap(t=>mons[t].perks))].filter(t=>['Demonsbane','Demon Blood','Hazmat','Magic Shield'].includes(t)):necro()&&i>=5?[...new Set(members.flatMap(t=>mons[t].perks))].filter(t=>['Consecration','Antacid','Hazmat','Knowledge','Vampirism'].includes(t)):toxic()&&i>=3?[...new Set(members.flatMap(t=>mons[t].perks))].filter(t=>['Venomshock','Antitoxin','Vampirism','Knowledge','Toxic Shell'].includes(t)):starts[n]?[]:mons[n].perks).map(t=>t+' tatter'),...targets.slice(0,i===0?3:2).map(wt),...as.slice(0,2).map(a=>a[0])];
 let source=l=>members.length>1?'<br><small>'+sources(n,l).join(', ')+'</small>':'';
 let detail='<details><summary>Drop candidates & combat bonuses</summary><div class="pad">'+members.map(t=>{let m=mons[t];return '<p><b>'+t+'</b> · '+m.type+' · item '+(m.lv-5)+'–'+(m.lv+5)+'</p><div class="mint sub">'+best(m)+'</div>'+m.perks.map(k=>'<p><b>'+k+'</b> '+(perks[k]||'')+'</p>').join('')}).join('')+'<hr><small>Potential drops by level range. Weapon requirements use base skill. Armour uses character level. Spawn proportions and item odds are unknown.</small><ul>'+ws.map(w=>'<li>'+wt(w)+' · Requires '+w[3]+' base skill · '+(w[4]||'Physical')+' · '+dps(w).toFixed(1)+' base DPS'+source(w[2])+'</li>').join('')+as.map(a=>'<li>'+at(a)+source(a[1])+'</li>').join('')+'</ul></div></details>';
-return {items:items.filter(label=>huntPlan.relevant(i,label)),detail}}
+return {items:items.filter(label=>huntPlan.relevant(i,label)),detail,targets}}
 // Both views share the planner's selected camps, inventory and event handlers.
-function compactRow(i,n,items){
+function compactRow(i,n,items,orderedWeapons){
  const entry=huntPlan.camps(i)?.find(t=>t.n===n);
  const drops=entry?.loot.map(x=>x.name)||[];
  const unique=xs=>[...new Set(xs.filter(Boolean).map(x=>x.replace(/ tatters?$/,' tatters')))];
@@ -617,13 +649,16 @@ function compactRow(i,n,items){
  const weapon=x=>weapons.some(w=>w[0]===x);
  const important=x=>/ Scale$|Ice Crystal$/.test(x)||x===area[0]+' tatters'||specialSources[x];
  const primary=targets.find(important)||labels.find(important);
- const top=unique([targets.find(weapon)||labels.find(weapon),primary,targets.find(x=>x!==primary&&!weapon(x))||labels.find(x=>x!==primary&&!weapon(x)),...targets,...labels]).slice(0,3);
+ const guidedWeapon=guided()&&entry?orderedWeapons.find(w=>targets.includes(w[0]))?.[0]:null;
+ const top=unique([guidedWeapon||targets.find(weapon)||(!entry&&labels.find(weapon)),primary,
+  guidedWeapon&&labels.find(x=>x!==primary&&!weapon(x)&&targets.includes(x)),
+  targets.find(x=>x!==primary&&!weapon(x))||labels.find(x=>x!==primary&&!weapon(x)),...targets,...labels.filter(x=>!entry||!weapon(x))]).slice(0,3);
  const status=[picks[i]?'Pinned':'',entry?.busy?'Contested':''].filter(Boolean).join(' · ');
  const title=camp(n);
  let goalLine='';
- if(i===levels.length-1){
-  const ready=blades()?bladePlan.checkBoss(huntPlan.profileAt(i)).ready:null;
-  goalLine='<div class="quickGoal"><b>'+area[2]+'</b> &nbsp; '+area[1]+' resistance · '+area[0]+(ready===null?'':ready?' · Targets met':' · Check gear in Details')+'</div>';
+ if(i===levels.length-1&&blades()){
+  const ready=bladePlan.checkBoss(huntPlan.profileAt(i)).ready;
+  goalLine='<div class="quickGoal">'+area[2]+(ready?' · Targets met':' · Check gear in Details')+'</div>';
  }
  return '<div class="quick"><div><b>'+title+'</b> '+map(point(n),'⌖ ')+(status?'<small class="gold">'+status+'</small>':'')+'</div>'+
   '<div class="quickLoot">'+(top.length?top.join('<span> · </span>'):'XP farm')+'</div>'+
@@ -669,24 +704,24 @@ function initView(){
 }
 
 function card(i){
-let list=rows[i],n=picks[i]||list[0],pts=starts[n]||site(n)?[point(n)]:mons[n].pts,alts=list.filter(t=>t!=n),{items,detail}=info(n,i);
+let list=rows[i],n=picks[i]||list[0],pts=starts[n]||site(n)?[point(n)]:mons[n].pts,alts=list.filter(t=>t!=n),{items,detail,targets}=info(n,i);
 let advice=blades()?'':guided()&&(i===2||stage20(i)||i>=5)?"":i===0||guided()?move(n,i):i===6||i===7?area[8]:'';
 let fallback=pts[1]?'<p>Second location · '+map(pts[1],'')+'</p><small>'+groups[pts[1]].map(t=>t+' '+mons[t].lv).join(' · ')+'</small>':'';
-const concise=compactRow(i,n,items);
+const concise=compactRow(i,n,items,targets);
 if(i===1&&guided())items=[];let alternatives=alts.map(t=>'<div class="alt"><div class="row"><b>#'+(list.indexOf(t)+1)+' &nbsp; '+camp(t)+'</b> '+map(point(t),'')+'<button class="end mini" data-pick="'+t+'" data-i="'+i+'">Use camp</button></div>'+(i<3?openingPlan.note(i,t):huntPlan.note(t,i))+(blades()&&i===1?'':i===2?tenSummary(t)+tenLinks(t):i===1?'<p>'+midNote(t)+'</p>':starts[t]?approach(t):'')+roster(t,i)+windowInfo(t,i)+'<small>'+info(t,i).items.join(' · ')+'</small></div>').join('');
-return '<div class="lvl"><b>LEVEL</b>'+levels[i]+'–'+(levels[i+1]?levels[i+1]-1:70)+'</div>'+concise+'<div class="card"><div class="pad">'+huntPlan.selector(i)+'<div class="row" style="margin-top:6px"><span class="rank">'+(picks[i]?'Your pick · #'+(list.indexOf(n)+1):'First choice')+'</span><span class="end">'+map(pts[0],'⌖ ')+'</span></div><h3 style="margin-top:6px">'+camp(n)+'</h3>'+(i<3?openingPlan.note(i,n):huntPlan.note(n,i))+xpInfo(n,i)+roster(n,i)+(huntPlan.hasGear(i)?'<details><summary>Camp guide and example upgrades</summary><div class="pad">':'')+windowInfo(n,i)+(blades()?bladePlan.guide(n,i):castle()&&i>=5?castleNotes(n,i):frostRoute()&&i>=5?iceNotes(n,i):fireRoute()&&i>=5?fireNotes(n,i):necro()&&i>=5?cryptNotes(n,i):toxic()&&i>=5?poisonNotes(n,i):gearFirst()&&!guided()&&n==='Black Dragon'&&i===7?earlyDragonPlan():guided()&&i>=5?latePlan(n,i):stage20(i)?advice20(n,i):i===2?tenSummary(n)+(guided()?decision(n):tenLinks(n)):i===0?travel(n):'<p>'+(i===1?midNote(n):why(n,i))+'</p>')+(advice?'<p class="gold sub">'+advice+'</p>':'')+(huntPlan.hasGear(i)?'</div></details>':'')+'<div class="tagrow">'+items.map(t=>tag(t,'item')).join('')+'</div></div>'+fieldGear(n,i)+(blades()?bladePlan.stepKit(i)+bladePlan.compare(n,i)+(i===1?comparison():''):castle()&&i>=5?castleCompare(i,[n,...alts]):frostRoute()&&i>=5?iceCompare(i,[n,...alts]):fireRoute()&&i>=5?fireCompare(i,[n,...alts]):necro()&&i>=5?cryptCompare(i,[n,...alts]):toxic()&&i>=5?poisonCompare(i,[n,...alts]):stage20(i)?compare20(i):guided()&&i===2?tenDetails(n):i===1&&guided()?progression()+comparison():'')+(alternatives||fallback?'<details><summary>Other locations &nbsp; · &nbsp; '+alts.slice(0,2).map(camp).join(', ')+'</summary><div class="pad">'+fallback+alternatives+'</div></details>':'')+detail+'</div>'}
+return '<div class="lvl"><b>LEVEL</b>'+levels[i]+'–'+stageLast(i)+'</div>'+concise+'<div class="card"><div class="pad">'+huntPlan.selector(i)+'<div class="row" style="margin-top:6px"><span class="rank">'+(picks[i]?'Your pick · #'+(list.indexOf(n)+1):'First choice')+'</span><span class="end">'+map(pts[0],'⌖ ')+'</span></div><h3 style="margin-top:6px">'+camp(n)+'</h3>'+(i<3?openingPlan.note(i,n):huntPlan.note(n,i))+xpInfo(n,i)+roster(n,i)+(huntPlan.hasGear(i)?'<details><summary>Camp guide and example upgrades</summary><div class="pad">':'')+windowInfo(n,i)+(blades()?bladePlan.guide(n,i):castle()&&i>=5?castleNotes(n,i):frostRoute()&&i>=5?iceNotes(n,i):fireRoute()&&i>=5?fireNotes(n,i):necro()&&i>=5?cryptNotes(n,i):toxic()&&i>=5?poisonNotes(n,i):gearFirst()&&!guided()&&n==='Black Dragon'&&i===7?earlyDragonPlan():guided()&&i>=5?latePlan(n,i):stage20(i)?advice20(n,i):i===2?tenSummary(n)+(guided()?decision(n):tenLinks(n)):i===0?travel(n):'<p>'+(i===1?midNote(n):why(n,i))+'</p>')+(advice?'<p class="gold sub">'+advice+'</p>':'')+(huntPlan.hasGear(i)?'</div></details>':'')+'<div class="tagrow">'+items.map(t=>tag(t,'item')).join('')+'</div></div>'+fieldGear(n,i)+(blades()?bladePlan.stepKit(i)+bladePlan.compare(n,i)+(i===1?comparison():''):castle()&&i>=5?castleCompare(i,[n,...alts]):frostRoute()&&i>=5?iceCompare(i,[n,...alts]):fireRoute()&&i>=5?fireCompare(i,[n,...alts]):necro()&&i>=5?cryptCompare(i,[n,...alts]):toxic()&&i>=5?poisonCompare(i,[n,...alts]):stage20(i)?compare20(i):guided()&&i===2?tenDetails(n):i===1&&guided()?progression()+comparison():'')+(alternatives||fallback?'<details><summary>Other locations &nbsp; · &nbsp; '+alts.slice(0,2).map(camp).join(', ')+'</summary><div class="pad">'+fallback+alternatives+'</div></details>':'')+detail+'</div>'}
 function rebuild(event){
 const switching=event?.target===$('priorityMode')||event?.target===party;
 if(event?.target===$('reset')){openingPlan.unlock();huntPlan.clearPins()}
 if(event?.target===gear)openingPlan.resetWeapon();
-levels.splice(7,levels.length-7,...(blades()||castle()||fireRoute()||frostRoute()?[40,45,50,55,60,65]:necro()?[gearFirst()?40:45,50,60]:toxic()?(gearFirst()?[40,50,60]:[45,55,60]):[gearFirst()?40:45,60]));
+levels.splice(7,levels.length-7,...(abyss()&&gearFirst()?[40,45]:blades()||castle()||fireRoute()||frostRoute()?[40,45,50,55,60,65]:necro()?[gearFirst()?40:45,50,60]:toxic()?(gearFirst()?[40,50,60]:[45,55,60]):[gearFirst()?40:45,60]));
 picks=switching?Object.fromEntries(Object.entries(picks).filter(([i])=>i<(guided()?5:3))):{};area=areas[goal.value];current=weapons.find(w=>w[0]==gear.value);
 $('heading').textContent='Road to '+goal.value;$('desc').textContent=blades()?'Small Blades · '+area[1]+' resistance · '+area[0]+' for '+area[2]+'.':area[3];
 if(fireRoute()&&badlands()&&fireStart==='direct')fireStart='new';
 if(!switching)castleDrops={};if(!switching){iceDrops={};fireDrops={};cryptDrops={};poisonDrops={};tenState=paths.slice(0,3).includes(current?.[0])?current[0]:'Planning ahead';drops={}}
 const rankedOpening=openingPlan.calculate();
 rows=rankedOpening.map(uniqueCamps);huntPlan.plan();$('route').innerHTML=rows.map((_,i)=>'<section class="stage" id="s'+i+'">'+card(i)+'</section>').join('');
-renderPrep();if(blades())$('route').insertAdjacentHTML('beforeend','<div id="bladeFinish">'+bladePlan.finish()+'</div>');if(castle())$('route').insertAdjacentHTML('beforeend',castleFinish());if(frostRoute()){$('route').insertAdjacentHTML('beforeend',iceFinish())}if(fireRoute()){$('route').insertAdjacentHTML('beforeend',fireFinish())}if(necro())$('route').insertAdjacentHTML('beforeend',cryptFinish());if(toxic())$('route').insertAdjacentHTML('beforeend',poisonBoss());if(abyss())$('route').insertAdjacentHTML('beforeend',keepFinish());refreshMix();compareRates();let boss=mons[area[2]],fav=blades()?bladePlan.targets():weapons.filter(w=>mult(boss,w[4])>1&&w[2]<=85).sort((a,b)=>dps(b)*mult(boss,b[4])-dps(a)*mult(boss,a[4])).slice(0,3);
+renderPrep();if(blades())$('route').insertAdjacentHTML('beforeend','<div id="bladeFinish">'+bladePlan.finish()+'</div>');if(castle())$('route').insertAdjacentHTML('beforeend',castleFinish());if(frostRoute()){$('route').insertAdjacentHTML('beforeend',iceFinish())}if(fireRoute()){$('route').insertAdjacentHTML('beforeend',fireFinish())}if(necro())$('route').insertAdjacentHTML('beforeend',cryptFinish());if(toxic())$('route').insertAdjacentHTML('beforeend',poisonBoss());if(abyss())$('route').insertAdjacentHTML('beforeend',keepFinish());renderDestination();refreshMix();compareRates();let boss=mons[area[2]],fav=blades()?bladePlan.targets():weapons.filter(w=>mult(boss,w[4])>1&&w[2]<=85).sort((a,b)=>dps(b)*mult(boss,b[4])-dps(a)*mult(boss,a[4])).slice(0,3);
 $('intel').innerHTML='<section><div class="cap">Destination brief</div><h3>'+goal.value+'</h3><p>'+(blades()?bladePlan.brief():area[8])+'</p><hr><div class="cap">Resistance priority</div><h3>'+area[1]+'</h3><div class="tagrow">'+area[7].split('|').map(n=>tag(n+(mons[n]?' · '+mons[n].lv:''))).join('')+'</div><hr><div class="cap">Boss preparation</div><h3>'+area[2]+'</h3><p>Lv '+boss.lv+' · '+boss.type+' · '+boss.hp.toLocaleString()+' HP</p><p class="mint">'+best(boss)+'</p><p><b>'+area[0]+'</b> '+perks[area[0]]+'</p><small>Bosses above 100 still have a 25% gap modifier at level 70.</small></section><section><div class="cap">Weapon targets</div><h3>'+family.selectedOptions[0].text+'</h3>'+(fav.length?fav.map(w=>'<p>'+wt(w)+'<br><small>'+w[4]+' ×'+mult(boss,w[4])+' against boss · item '+w[2]+'</small>'+farm(w)+'</p>').join(''):'<p>No matching elemental upgrade in this range. Compare raw damage and perk conversions.</p>')+'<hr><small>Weapons require base skill. Armour requires character level. Gold labels are potential drops. Skill and character level advance separately.</small>'+(family.value=='Polearm'?'<p>Komodan · 30 CON → 100 STR → remaining DEX</p>':'')+'</section>'+(party.selectedIndex===3?'<section><div class="cap">Group size</div><p>Separate parties can still exceed the five-player double-drop threshold.</p></section>':'')}
 $('route').onchange=e=>{
 if(e.target.id==='bladeTen'){$('earlyTen').value=e.target.value;$('earlyTen').dispatchEvent(new Event('change',{bubbles:true}));$('bladeTen').focus({preventScroll:true});return}
@@ -1071,6 +1106,7 @@ if(['Ice Dragon','Ice Devil','Greater Yeti'].includes(n))return fireOutfit('Ice 
 if(['Minion','Hellfiend','Cinderdrake','Red Dragon'].includes(n))return firePreset(0)+(n==='Red Dragon'?firePreset(1):'');
 return firePreset(iceMode?3:2)}
 function fireFinish(){
+if(badlands())return '<div class="card pad"><div class="cap">Endgame · Badlands</div><h2>Juggernaut</h2><p>'+map(point('Juggernaut'),'Boss group · ')+' · Level 120 Fire Beast · 27,500 HP. Bring cold damage and Demonsbane. Keep fire resistance for Juggernaut and disease protection for Rune Warriors and Hellbinders.</p>'+firePreset(4)+firePreset(5)+'<a href="#prep">Check both resistance caps ↑</a></div>';
 return '<div class="card pad"><div class="cap">Endgame · '+(badlands()?'Badlands':'III · Isle of Dread')+'</div><h2>'+(badlands()?'Juggernaut':'Orcus & Hells Warden')+'</h2><p>'+map([3128,696],'Isle approach · ')+' → '+map([3192,728],'Warden mix · ')+'</p><p>Orcus · level 130 · 35,000 HP. Hells Warden · level 150 · 50,000 HP. The Warden pin also contains Demon and Hell Spawn. All four are Demons. Keep disease resistance for Hell Spawn even though both bosses deal fire.</p><p>'+map([1272,1272],'Badlands overlap · ')+' · Juggernaut is a level 120 Fire Beast with 27,500 HP. Cold and Demonsbane carry across unchanged. All three bosses retain the 25% penalty through 70.</p>'+firePreset(4)+firePreset(5)+'<a href="#prep">Check both resistance caps ↑</a></div>'}
 function redrawFire(from=5){
 huntPlan.draw();}
@@ -1347,7 +1383,7 @@ if(i>=5){ws.push(...fireArms.filter(w=>sources(n,w[2]).length));if(sources(n,125
 top(ws,i<5?['Energy Trident','Magic Crystal Spear','Diseased Spear']:['Blood Trident','Staff of Impartiality','Lich Staff','Serpent Staff','Trident of Poseidon',"Heaven's Reach"]);
 top(as,['Elemental Disruptor','Leggings of Rage','Magic Shield Vs Elec','Magic Plate Vs Poison','Magic Crystal Armor',...crystal])}
 
-</script><script src="build-data.js?v=2"></script><script src="opening.js?v=3"></script><script src="hunting.js?v=5"></script><script src="blades.js?v=4"></script><script>
+</script><script src="build-data.js?v=2"></script><script src="opening.js?v=3"></script><script src="hunting.js?v=6"></script><script src="blades.js?v=4"></script><script>
 loadFamily();
 function modal(t,b){$('mt').textContent=t;$('body').innerHTML=b;$('modal').showModal()}
 $('help').onclick=()=>modal('How routes are ranked',`<p>The route starts at zero XP and uses the supplied 10,000 XP threshold for level 5. Later levels are estimates using the matching level number as the table index. The Codex level widget uses the previous index, so later thresholds need in-game confirmation.</p><p>Each pin lists the enemies mapped in its 16-tile chunk. Spawns can vary nearby. Damage factors include element and level gap, excluding perks, armour and accuracy. Shared pins count once. For the Abyss route, the poison branch favours Gluttons near Parian and Pirates if already on Krythan. Actual spawn proportions and travel costs could reverse that order. Other routes retain the highest ranked representative at each pin. The first three camps are ranked together from Jeel. Enter usable drops and mark contested pins in Season opening. The model uses estimated travel, damage, party turnover and upgrade opportunities. Pinned openings persist until released or reset. Later stages compare mixed spawns, gear, perks and travel for the selected destination.</p>
@@ -1364,4 +1400,4 @@ function calc(){let w=calcArms.find(w=>w[0]==$('weapon').value),m=mons[$('mob').
 $('result').innerHTML=(!t||l<1||h>100||u>100||fields.some((_,i)=>!$('f'+i).value||+$('f'+i).value<0))?'<p>Enter non-negative values, positive time and level, and percentages up to 100 for hit rate and uptime.</p>':'<div class="numbers">'+fmt(xp)+' estimated XP/h</div><p>Skill required '+w[3]+' · Melee ×'+f.toFixed(2)+' · Element ×'+v+' · Gap −'+(g*100).toFixed(1)+'%<br>'+hit.toFixed(1)+' damage per landed hit · '+hits+' hits per kill</p><div class="numbers">'+fmt(x*60/t)+' measured XP/h</div>'}
 $('body').oninput=calc;calc()};
 initView();
-</script><script src="build-import.js?v=4"></script></html>
+</script><script src="build-import.js?v=5"></script></html>
