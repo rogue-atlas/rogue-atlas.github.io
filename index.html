@@ -19,11 +19,74 @@
 #openBox{margin:16px 0}#openBox [hidden]{display:none}#openBox .row{gap:8px;flex-wrap:wrap}.openLine,#openBusy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.openLine>div,.openNote{border-left:2px solid #cda162;padding:4px 12px;background:#ffffff04}.openLine b,.openLine small{display:block}.openLine b{margin:5px 0}.openNote{margin:12px 0;font-size:14px;line-height:1.6}#openBusy label{display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:14px;color:inherit}#openBusy input{width:16px;height:16px;flex-shrink:0;accent-color:#efb37b}#openBox .grid{margin:12px 0}#openPins{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}#openBox select{min-width:0;max-width:100%}#openBox label{min-width:0}@media(max-width:720px){#openBox .grid{grid-template-columns:1fr}.openLine,#openBusy{grid-template-columns:1fr}.openLine>div{display:grid;grid-template-columns:1fr auto;align-items:center}.openLine b{grid-row:2;grid-column:1/3}}
 #huntBox{margin:16px 0}#huntBox [hidden]{display:none}#huntPath{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}#huntPath a{background:#ffffff08;padding:7px 10px;border-radius:5px;text-decoration:none;color:inherit;font-size:13px}#huntPath a:hover{background:#ffffff14}#huntPath b{color:#edc181;margin-right:5px}#huntBusy,.huntSlot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:10px;margin:12px 0}.huntSlot{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 80px;border-top:1px solid #ffffff17;padding:12px 0;align-items:end}.huntSlot small{grid-column:1/-1}.huntSlot label,.huntSlot select{min-width:0;width:100%}#huntBusy label{display:flex;align-items:center;gap:7px;font-size:14px;letter-spacing:0;text-transform:none}#huntBusy input{width:17px;height:17px;flex-shrink:0}#huntStats,.huntNote{border-left:2px solid #82d8c2;padding:12px;margin:14px 0;background:#75dbbd08;font-size:14px;line-height:1.5}.huntNote p{margin:6px 0}.huntNote .row,#huntBox .row{flex-wrap:wrap;gap:8px}.huntNote small+.row{margin-top:10px}@media(max-width:640px){.huntSlot{grid-template-columns:minmax(0,1fr) 70px}.huntSlot>*:first-child{grid-column:1/-1}#huntBox .pad{padding:10px}}
 </style>
-<header><nav class="wrap"><div class="row"><svg class="logo" viewBox="0 0 40 46" fill="none" stroke="#ebc17d" stroke-width="1.7"><path d="M20 2 37 12V33L20 44 3 33V12ZM20 6 14 25 20 21 26 25ZM20 21V39M7 30 13 27 20 31 27 27 33 30"/></svg><strong>Rogue Atlas</strong></div><div class="headbtn"><button id="test">XP calculator</button><button id="help">Method & sources</button><button onclick="print()">Print</button></div></nav></header>
+<style>#viewMode{display:inline-flex;gap:3px;background:#081119;border:1px solid #394955;padding:3px;border-radius:9px}
+#viewMode button{background:transparent;color:var(--mut);font-weight:600;border:0;padding:6px 15px}
+#viewMode button[aria-pressed=true]{background:var(--gold);color:#151a1f}
+#viewMode button:hover:not([aria-pressed=true]){color:#fff}
+.quickGoal,.quick,#settingsButton,.simple #intel,.simple #prep,.simple #modeHint,.simple #modeHint+.row,.simple #route>:not(.stage),.simple .stage:not(.expanded)>.card,.simple:not(.showSettings) :is(#openBox,#huntBox),.simple #openBox>:not(details),.simple #huntBox>:not(details),.simple #huntBox>details:last-child{display:none}
+.simple:has(#family option:checked:is([value="Axe"],[value="Blunt"],[value="Sword"])) main>div>.title>h2:first-child::after{content:" · Draft";color:var(--gold);font-size:.65em}
+.simple .banner{padding:19px 0 42px}
+.simple h1{font-size:clamp(30px,3vw,44px);margin:5px 0}
+.simple .banner p{margin:3px 0;font-size:14px;max-width:690px}
+.simple .bar{padding:12px 16px}
+.simple main{display:block;margin:20px 0 40px}
+.simple #settingsButton{display:inline-block;float:right;margin:9px 0 0 12px}
+.simple #buildBox{border:none;background:none;margin:9px 0;padding:0}
+.simple #buildBox>summary{padding:7px 8px;font-size:14px}
+.simple #buildBox[open],.simple.showSettings #openBox{clear:both}
+.simple #huntBox,.simple #openBox{padding:4px 12px}
+.simple .stage{margin-bottom:0;grid-template-columns:80px minmax(0,1fr);gap:0 12px;border-top:1px solid var(--line)}
+.simple .stage:before,.simple .lvl:after{display:none}
+.simple .lvl{align-self:start;padding:16px 0;font:600 17px/1.4 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.simple .lvl b{display:none}
+.simple .quick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;gap:16px;align-items:center;padding:13px 10px 13px 0;min-height:58px}
+.quick b{color:#fff3db;font-size:16px;font-weight:600}
+.quick .pin{white-space:nowrap;margin-left:6px;font-size:12px}
+.quick small{display:block}
+.quickLoot{font-size:14px;color:#c4d4df}
+.quickLoot span{color:var(--mint);padding:0 3px}
+.simple .expanded>.card{grid-column:2;margin-bottom:16px}
+.simple .stage:hover{background:#101c26}
+.simple .quickGoal{display:block;grid-column:1/-1;order:5;margin:12px 0;padding:12px 16px;background:#112529;border-left:3px solid var(--mint);color:#c4d4df}
+.quickGoal b{color:var(--mint)}
+.simple .stage.expanded>.card{min-width:0}
+.simple #buildBox>summary{padding-left:8px}
+.simple.showSettings #openBox{margin-top:54px}
+.simple .lvl{background:transparent}
+.simple main .title{margin-bottom:12px}
+@media(max-width:900px){
+ .simple .quick{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+ .quickLoot{grid-row:2;grid-column:1}
+ .quick button{grid-column:2;grid-row:1/3}
+}
+@media(max-width:620px){
+ nav.wrap{display:grid;grid-template-columns:1fr auto;gap:8px}
+ nav .headbtn{grid-column:1/-1}
+ #viewMode button{padding:6px 9px;font-size:13px}
+ .simple nav .headbtn,.simple .banner .cap{display:none}
+ .simple .bar{padding:10px;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .simple .bar label:nth-child(2){grid-column:1/-1;grid-row:1}
+ .simple .bar select{height:36px}
+ .simple .stage{display:grid;grid-template-columns:51px minmax(0,1fr);gap:0 7px}
+ .simple .lvl{padding:14px 0;font-size:14px;margin:0;text-align:left}
+ .simple .quick{padding:12px 0}
+ .quick b{font-size:15px}
+ .quickLoot{font-size:13px;grid-column:1/-1}
+ .quick button{grid-row:1;padding:5px 7px}
+ .simple .expanded>.card{grid-column:1/-1}
+ .simple #settingsButton{margin-left:3px;font-size:12px;padding:6px}
+ .simple #buildBox>summary{font-size:12px}
+ .simple .title h2{font-size:21px}
+ #viewMode button{padding:6px 8px}
+ nav .row{gap:7px}
+ nav .logo{width:26px}
+ nav strong{font-size:19px}
+}
+@media print{.simple .quick button,#settingsButton,.simple #buildBox{display:none}}</style><header><nav class="wrap"><div class="row"><svg class="logo" viewBox="0 0 40 46" fill="none" stroke="#ebc17d" stroke-width="1.7"><path d="M20 2 37 12V33L20 44 3 33V12ZM20 6 14 25 20 21 26 25ZM20 21V39M7 30 13 27 20 31 27 27 33 30"/></svg><strong>Rogue Atlas</strong></div><div id="viewMode" role="group" aria-label="Route view"><button data-view="simple">Simple</button><button data-view="detailed">Detailed</button></div><div class="headbtn"><button id="test">XP calculator</button><button id="help">Method & sources</button><button onclick="print()">Print</button></div></nav></header>
 <div class="hero"><div id="art"></div><div class="wrap banner"><div class="cap">Project Rogue &nbsp; / &nbsp; Season launch &nbsp; · &nbsp; Levels 1–70</div><h1 id="heading"></h1><p id="desc"></p></div></div>
 <div class="wrap"><div class="bar"><label>Weapon family<select id="family"><option value="Polearm">Polearms</option><option value="Sword">Large blades</option><option value="Dagger">Small blades</option><option value="Axe">Axes</option><option value="Blunt">Blunts</option></select></label><label>Destination<select id="goal"></select></label><label>Group size<select id="party"><option>Solo</option><option>Duo</option><option>3–5 players</option><option>6+ players</option></select></label><label>Weapon in use<select id="gear"></select></label><label>Route priority<select id="priorityMode"><option value="xp">XP first</option><option value="gear">Gear first</option></select></label></div><p id="modeHint" class="sub" hidden></p>
 <div class="row" style="margin:20px 0 0;align-items:baseline"><span class="cap">Public beta</span><small style="flex:1 1 260px">Polearms and Small Blades have dedicated routes for Hell, Badlands, Frostgrave Ruins, Abyss Keep, Necropolis, Toxicum and Banished Knight Castle. Other routes are drafts. Check estimated XP and drops in game.</small></div>
-<section id="openBox" class="card pad">
+<button id="settingsButton" class="mini" aria-expanded="false" aria-controls="openBox huntBox">Gear &amp; camp settings</button><section id="openBox" class="card pad">
 <div class="row"><div class="cap">Season opening · levels 1–20</div><small id="openMeta" class="end"></small></div>
 <div id="openLine" class="openLine" aria-live="polite"></div>
 <small id="openNext"></small> <button hidden class="mini" id="openFree">Unpin camps and rerank</button>
@@ -545,12 +608,73 @@ let items=[...(members.some(t=>['Sparkscale','Blue Dragon'].includes(t))?['Blue 
 let source=l=>members.length>1?'<br><small>'+sources(n,l).join(', ')+'</small>':'';
 let detail='<details><summary>Drop candidates & combat bonuses</summary><div class="pad">'+members.map(t=>{let m=mons[t];return '<p><b>'+t+'</b> · '+m.type+' · item '+(m.lv-5)+'–'+(m.lv+5)+'</p><div class="mint sub">'+best(m)+'</div>'+m.perks.map(k=>'<p><b>'+k+'</b> '+(perks[k]||'')+'</p>').join('')}).join('')+'<hr><small>Potential drops by level range. Weapon requirements use base skill. Armour uses character level. Spawn proportions and item odds are unknown.</small><ul>'+ws.map(w=>'<li>'+wt(w)+' · Requires '+w[3]+' base skill · '+(w[4]||'Physical')+' · '+dps(w).toFixed(1)+' base DPS'+source(w[2])+'</li>').join('')+as.map(a=>'<li>'+at(a)+source(a[1])+'</li>').join('')+'</ul></div></details>';
 return {items:items.filter(label=>huntPlan.relevant(i,label)),detail}}
+// Both views share the planner's selected camps, inventory and event handlers.
+function compactRow(i,n,items){
+ const entry=huntPlan.camps(i)?.find(t=>t.n===n);
+ const drops=entry?.loot.map(x=>x.name)||[];
+ const unique=xs=>[...new Set(xs.filter(Boolean).map(x=>x.replace(/ tatters?$/,' tatters')))];
+ const labels=unique(items),targets=unique(drops);
+ const weapon=x=>weapons.some(w=>w[0]===x);
+ const important=x=>/ Scale$|Ice Crystal$/.test(x)||x===area[0]+' tatters'||specialSources[x];
+ const primary=targets.find(important)||labels.find(important);
+ const top=unique([targets.find(weapon)||labels.find(weapon),primary,targets.find(x=>x!==primary&&!weapon(x))||labels.find(x=>x!==primary&&!weapon(x)),...targets,...labels]).slice(0,3);
+ const status=[picks[i]?'Pinned':'',entry?.busy?'Contested':''].filter(Boolean).join(' · ');
+ const title=camp(n);
+ let goalLine='';
+ if(i===levels.length-1){
+  const ready=blades()?bladePlan.checkBoss(huntPlan.profileAt(i)).ready:null;
+  goalLine='<div class="quickGoal"><b>'+area[2]+'</b> &nbsp; '+area[1]+' resistance · '+area[0]+(ready===null?'':ready?' · Targets met':' · Check gear in Details')+'</div>';
+ }
+ return '<div class="quick"><div><b>'+title+'</b> '+map(point(n),'⌖ ')+(status?'<small class="gold">'+status+'</small>':'')+'</div>'+
+  '<div class="quickLoot">'+(top.length?top.join('<span> · </span>'):'XP farm')+'</div>'+
+  '<button class="mini" data-quick="'+i+'" aria-label="Stage details for level '+levels[i]+'" aria-expanded="false">Details</button></div>'+goalLine;
+}
+function initView(){
+ const body=document.body,route=$('route'),buttons=[...document.querySelectorAll('#viewMode button')];
+ function switchView(mode){
+  body.classList.toggle('simple',mode==='simple');
+  for(const button of buttons)button.setAttribute('aria-pressed',button.dataset.view===mode);
+  try{localStorage.setItem('atlas-view',mode)}catch{}
+ }
+ let mode='simple';
+ try{if(localStorage.getItem('atlas-view')==='detailed')mode='detailed'}catch{}
+ switchView(mode);
+ for(const button of buttons)button.onclick=()=>switchView(button.dataset.view);
+ function settings(on){
+  body.classList.toggle('showSettings',on);
+  $('settingsButton').setAttribute('aria-expanded',on);
+  $('settingsButton').textContent=on?'Hide settings':'Gear & camp settings';
+ }
+ $('settingsButton').onclick=()=>settings(!body.classList.contains('showSettings'));
+ function expand(section,on){
+  section.classList.toggle('expanded',on);
+  const button=section.querySelector('[data-quick]');
+  if(button){
+   button.textContent=on?'Close':'Details';
+   button.setAttribute('aria-expanded',on);
+  }
+ }
+ route.addEventListener('click',e=>{
+  const button=e.target.closest('[data-quick]');
+  if(button){
+   const section=button.closest('.stage');
+   expand(section,!section.classList.contains('expanded'));
+  }
+  if(e.target.closest('[data-edit-stage]'))settings(true);
+ },true);
+ // An individual stage can be redrawn when gear changes or a camp is pinned.
+ new MutationObserver(changes=>{
+  for(const {target} of changes)if(target.matches('.stage.expanded'))expand(target,true);
+ }).observe(route,{childList:true,subtree:true});
+}
+
 function card(i){
 let list=rows[i],n=picks[i]||list[0],pts=starts[n]||site(n)?[point(n)]:mons[n].pts,alts=list.filter(t=>t!=n),{items,detail}=info(n,i);
 let advice=blades()?'':guided()&&(i===2||stage20(i)||i>=5)?"":i===0||guided()?move(n,i):i===6||i===7?area[8]:'';
 let fallback=pts[1]?'<p>Second location · '+map(pts[1],'')+'</p><small>'+groups[pts[1]].map(t=>t+' '+mons[t].lv).join(' · ')+'</small>':'';
+const concise=compactRow(i,n,items);
 if(i===1&&guided())items=[];let alternatives=alts.map(t=>'<div class="alt"><div class="row"><b>#'+(list.indexOf(t)+1)+' &nbsp; '+camp(t)+'</b> '+map(point(t),'')+'<button class="end mini" data-pick="'+t+'" data-i="'+i+'">Use camp</button></div>'+(i<3?openingPlan.note(i,t):huntPlan.note(t,i))+(blades()&&i===1?'':i===2?tenSummary(t)+tenLinks(t):i===1?'<p>'+midNote(t)+'</p>':starts[t]?approach(t):'')+roster(t,i)+windowInfo(t,i)+'<small>'+info(t,i).items.join(' · ')+'</small></div>').join('');
-return '<div class="lvl"><b>LEVEL</b>'+levels[i]+'–'+(levels[i+1]?levels[i+1]-1:70)+'</div><div class="card"><div class="pad">'+huntPlan.selector(i)+'<div class="row" style="margin-top:6px"><span class="rank">'+(picks[i]?'Your pick · #'+(list.indexOf(n)+1):'First choice')+'</span><span class="end">'+map(pts[0],'⌖ ')+'</span></div><h3 style="margin-top:6px">'+camp(n)+'</h3>'+(i<3?openingPlan.note(i,n):huntPlan.note(n,i))+xpInfo(n,i)+roster(n,i)+(huntPlan.hasGear(i)?'<details><summary>Camp guide and example upgrades</summary><div class="pad">':'')+windowInfo(n,i)+(blades()?bladePlan.guide(n,i):castle()&&i>=5?castleNotes(n,i):frostRoute()&&i>=5?iceNotes(n,i):fireRoute()&&i>=5?fireNotes(n,i):necro()&&i>=5?cryptNotes(n,i):toxic()&&i>=5?poisonNotes(n,i):gearFirst()&&!guided()&&n==='Black Dragon'&&i===7?earlyDragonPlan():guided()&&i>=5?latePlan(n,i):stage20(i)?advice20(n,i):i===2?tenSummary(n)+(guided()?decision(n):tenLinks(n)):i===0?travel(n):'<p>'+(i===1?midNote(n):why(n,i))+'</p>')+(advice?'<p class="gold sub">'+advice+'</p>':'')+(huntPlan.hasGear(i)?'</div></details>':'')+'<div class="tagrow">'+items.map(t=>tag(t,'item')).join('')+'</div></div>'+fieldGear(n,i)+(blades()?bladePlan.stepKit(i)+bladePlan.compare(n,i)+(i===1?comparison():''):castle()&&i>=5?castleCompare(i,[n,...alts]):frostRoute()&&i>=5?iceCompare(i,[n,...alts]):fireRoute()&&i>=5?fireCompare(i,[n,...alts]):necro()&&i>=5?cryptCompare(i,[n,...alts]):toxic()&&i>=5?poisonCompare(i,[n,...alts]):stage20(i)?compare20(i):guided()&&i===2?tenDetails(n):i===1&&guided()?progression()+comparison():'')+(alternatives||fallback?'<details><summary>Other locations &nbsp; · &nbsp; '+alts.slice(0,2).map(camp).join(', ')+'</summary><div class="pad">'+fallback+alternatives+'</div></details>':'')+detail+'</div>'}
+return '<div class="lvl"><b>LEVEL</b>'+levels[i]+'–'+(levels[i+1]?levels[i+1]-1:70)+'</div>'+concise+'<div class="card"><div class="pad">'+huntPlan.selector(i)+'<div class="row" style="margin-top:6px"><span class="rank">'+(picks[i]?'Your pick · #'+(list.indexOf(n)+1):'First choice')+'</span><span class="end">'+map(pts[0],'⌖ ')+'</span></div><h3 style="margin-top:6px">'+camp(n)+'</h3>'+(i<3?openingPlan.note(i,n):huntPlan.note(n,i))+xpInfo(n,i)+roster(n,i)+(huntPlan.hasGear(i)?'<details><summary>Camp guide and example upgrades</summary><div class="pad">':'')+windowInfo(n,i)+(blades()?bladePlan.guide(n,i):castle()&&i>=5?castleNotes(n,i):frostRoute()&&i>=5?iceNotes(n,i):fireRoute()&&i>=5?fireNotes(n,i):necro()&&i>=5?cryptNotes(n,i):toxic()&&i>=5?poisonNotes(n,i):gearFirst()&&!guided()&&n==='Black Dragon'&&i===7?earlyDragonPlan():guided()&&i>=5?latePlan(n,i):stage20(i)?advice20(n,i):i===2?tenSummary(n)+(guided()?decision(n):tenLinks(n)):i===0?travel(n):'<p>'+(i===1?midNote(n):why(n,i))+'</p>')+(advice?'<p class="gold sub">'+advice+'</p>':'')+(huntPlan.hasGear(i)?'</div></details>':'')+'<div class="tagrow">'+items.map(t=>tag(t,'item')).join('')+'</div></div>'+fieldGear(n,i)+(blades()?bladePlan.stepKit(i)+bladePlan.compare(n,i)+(i===1?comparison():''):castle()&&i>=5?castleCompare(i,[n,...alts]):frostRoute()&&i>=5?iceCompare(i,[n,...alts]):fireRoute()&&i>=5?fireCompare(i,[n,...alts]):necro()&&i>=5?cryptCompare(i,[n,...alts]):toxic()&&i>=5?poisonCompare(i,[n,...alts]):stage20(i)?compare20(i):guided()&&i===2?tenDetails(n):i===1&&guided()?progression()+comparison():'')+(alternatives||fallback?'<details><summary>Other locations &nbsp; · &nbsp; '+alts.slice(0,2).map(camp).join(', ')+'</summary><div class="pad">'+fallback+alternatives+'</div></details>':'')+detail+'</div>'}
 function rebuild(event){
 const switching=event?.target===$('priorityMode')||event?.target===party;
 if(event?.target===$('reset')){openingPlan.unlock();huntPlan.clearPins()}
@@ -1239,4 +1363,5 @@ $('weapon').value=(current||weapons.find(w=>w[4])||weapons[0])[0];$('mob').value
 function calc(){let w=calcArms.find(w=>w[0]==$('weapon').value),m=mons[$('mob').value],[l,s,str,dex,h,u,b,k,x,t]=fields.map((_,i)=>+$('f'+i).value),f=1+s/50+str/100+dex/200,v=mult(m,$('calcHeat')?.selectedIndex?'Fire':$('calcIce')?.selectedIndex?'Cold':w[4]),g=pen(m.lv,l),hit=(w[5]+w[6])/2*f*v*(1-g)*(1+b/100),hits=Math.ceil(m.hp/hit),xp=3600000/w[7]*m.hp/hits*h*u/10000*(1+k/100),fmt=n=>Math.round(n).toLocaleString();
 $('result').innerHTML=(!t||l<1||h>100||u>100||fields.some((_,i)=>!$('f'+i).value||+$('f'+i).value<0))?'<p>Enter non-negative values, positive time and level, and percentages up to 100 for hit rate and uptime.</p>':'<div class="numbers">'+fmt(xp)+' estimated XP/h</div><p>Skill required '+w[3]+' · Melee ×'+f.toFixed(2)+' · Element ×'+v+' · Gap −'+(g*100).toFixed(1)+'%<br>'+hit.toFixed(1)+' damage per landed hit · '+hits+' hits per kill</p><div class="numbers">'+fmt(x*60/t)+' measured XP/h</div>'}
 $('body').oninput=calc;calc()};
+initView();
 </script><script src="build-import.js?v=4"></script></html>
