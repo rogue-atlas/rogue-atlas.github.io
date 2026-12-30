@@ -47,6 +47,8 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   await page.selectOption(field(1,'key'),'Vitality');
   await page.selectOption(field(2,'key'),'Vitality');
   assert.ok(await page.evaluate(()=>calculate(build).warnings.some(x=>x.includes('only applies once'))));
+  await page.click('#share');
+  assert.ok((await page.inputValue('#link')).startsWith('https://rogue-atlas.github.io/builds.html#pvp1='));
   await page.click('#save');
   const snapshot=await page.evaluate(()=>pvp.encode(build));
   await page.reload();await page.selectOption('#saved','0');

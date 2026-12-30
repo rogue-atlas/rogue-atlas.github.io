@@ -176,7 +176,7 @@ function openBuild(b){
 el('saved').onchange=e=>{if(e.target.value!=='')openBuild(saved[+e.target.value]);e.target.value=''};
 el('new').onclick=()=>openBuild(pvp.blank());
 el('share').onclick=async()=>{
- const url=new URL('builds.html',location.href);url.hash=pvp.encode(build);
+ const url=new URL('builds.html',location.protocol==='file:'?'https://rogue-atlas.github.io/':location.href);url.hash=pvp.encode(build);
  el('link').value=url.href;
  try{await navigator.clipboard.writeText(url.href);el('share').textContent='Copied';setTimeout(()=>el('share').textContent='Copy link',1800)}
  catch{el('link').hidden=false;el('link').select()}
