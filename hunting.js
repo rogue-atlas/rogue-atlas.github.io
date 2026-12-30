@@ -52,6 +52,8 @@ const huntPlan=(()=>{
   for(let j=0;j<8;j++)resist[j]=Math.min(60,resist[j]+magic+amount(resistNames[j],[8,10,12]));
   const conversion=Object.keys(elements).find(k=>bonus.has(k));
   const element=elements[conversion]||weapon?.[4];
+  const retained=conversion&&items.some(item=>item.slot!=='Weapon'&&
+   (item.perk?.startsWith(conversion+' (')||read(item.slot,level).perk===conversion))?elements[conversion]:null;
   const xp=amount('Knowledge',[10,12.5,15]);
   const common=amount('Berserker',[6,8,10])+amount('Slayer',[5,7,9])+(element==='Poison'?amount('Lethal Toxins',[3,4,5]):0);
   function power(m){
@@ -66,19 +68,19 @@ const huntPlan=(()=>{
   const potions=1+amount('Alchemist',[30,40,50])/100;
   const shell=element==='Poison'?amount('Toxic Shell',[25,35,45])/100:0;
   const guard=(bonus.get('Juggernaut')||[]).slice(0,3).reduce((x,k)=>x*(1-.2*[.25,.30,.35][k-1]),1);
-  return {guard,potions,shell,leech:amount('Lifesteal',[3,4,5])/100,level,items,bonus,resist,armour,str,dex,weapon,element,power,mitigation,xp,hasCharm};
+  return {guard,potions,shell,retained,leech:amount('Lifesteal',[3,4,5])/100,level,items,bonus,resist,armour,str,dex,weapon,element,power,mitigation,xp,hasCharm};
  }
  function targets(i,state){
   const result=[];
   const owned=new Set(state.items.map(x=>x.name));
-  const bossCheck=blades()&&bladePlan.end(i)?bladePlan.checkBoss(state):null;
+  const bossCheck=routeGoals.assess(state);
 
   const preferred=area[1].split(' / ');
   const perksWanted=[area[0],...preferred.map(x=>resistNames[el.indexOf(x)])].filter(Boolean);
   const slots=new Map(state.items.map(x=>[x.slot,x]));
   const w=state.weapon;
   const target=mons[area[2]];
-  const power=a=>dps(a)*mult(target,a[4]);
+  const power=a=>dps(a)*mult(target,a===w?state.element:state.retained||a[4]);
   for(const item of pool){
    const {name,slot,lv,req,recipe}=item;
    if(owned.has(name))continue;
@@ -94,11 +96,16 @@ const huntPlan=(()=>{
     weight=bladePlan.upgrade(item.w,state);
     if(!weight)continue;
    }else if(item.w){
-    if(w&&power(item.w)<=power(w)&&(i>=6||dps(item.w)<=dps(w)))continue;
+    if(guided()&&i<=5&&w&&dps(w)>=dps(equipment.get('Energy Trident').w)&&dps(item.w)<=dps(w))continue;
+    const sidegrade=guided()&&w&&i>=5&&['Black Dragon','Ice Dragon','Hellfiend','Storm Giant'].some(k=>
+      (k==='Black Dragon'&&(abyss()||necro())||k==='Ice Dragon'&&fireRoute()||k==='Hellfiend'&&frostRoute()||k==='Storm Giant'&&i===5)&&
+      dps(item.w)*mult(mons[k],state.retained||item.w[4])>dps(w)*mult(mons[k],state.element)*1.05);
+    if(w&&!sidegrade&&power(item.w)<=power(w)&&(i>=6||dps(item.w)<=dps(w)))continue;
     if(lv<35||lv<state.level-10)continue;
     weight=power(item.w)>=(w?power(w):0)?1.25:.6;
-    if(name==='Energy Trident'&&i<=5)weight=2;
-    if(blades()&&i<=5&&bladePlan.firstUpgrade(name))weight=1.65;
+    if(name==='Energy Trident'&&i<=5)weight=2.5;
+    if(guided()&&i<=5&&w?.[0]==='Energy Trident'&&['Serpent Staff','Trident of Poseidon'].includes(name))weight=3;
+    if(guided()&&dps(item.w)<=6)continue; // Placeholder staff stats are below the starter.
    }else{
     if(req>70||bossCheck?.ready)continue;
     const better=preferred.some(e=>{let j=el.indexOf(e);return j>=0&&state.resist[j]<60&&item.stats[j+1]>(old?.stats[j+1]||0)});
@@ -107,9 +114,10 @@ const huntPlan=(()=>{
      if(!weight&&/^Holy (Helm|Gauntlets|Leggings|Platemail)$/.test(name)&&(!old||old.stats[0]<item.stats[0]))weight=.45;
      if(name==='Magic Shield Vs Acid'&&!old)weight=.7;
     }
-    if(blades()&&(bladePlan.late(i)||bladePlan.end(i))){
-     weight=bladePlan.kitWeight(name)||weight*.45;
-     if(old&&bladePlan.kitWeight(old.name)&&!bladePlan.kitWeight(name))continue;
+    if(routeGoals.active()&&state.level>=30){
+     const fit=routeGoals.kitWeight(item,state);
+     weight=fit||weight*.45;
+     if(old&&routeGoals.kitWeight(old,state)&&!fit)continue;
     }
     if(!weight&&name.startsWith('Magic Crystal ')&&(!old||old.stats[0]<item.stats[0]))weight=.65;
     if(!weight&&['Leggings of Rage','Gauntlets of Rage'].includes(name)&&(!old||old.stats[0]<item.stats[0]))weight=.6;
@@ -123,7 +131,7 @@ const huntPlan=(()=>{
    else if(name.startsWith('Banished '))result.push({name:'Banished armour',special:['Banished Soldier'],weight});
   }
   if(i>=5)for(const p of perksWanted){
-   if(bossCheck&&(bossCheck.ready||p===area[0]&&bossCheck.count>=bossCheck.wanted))continue;
+   if(bossCheck&&(bossCheck.ready||p===area[0]&&bossCheck.count>=bossCheck.bossCount))continue;
    const j=resistNames.indexOf(p);
    if((state.bonus.get(p)?.length||0)>=3||j>=0&&state.resist[j]>=60)continue;
    result.push({name:p+' tatters',perk:p,weight:1.3});
@@ -177,10 +185,10 @@ const huntPlan=(()=>{
    if(first&&i>=5){
     const blade=equipment.get(first.name)?.w;
     const boss=mons[area[2]];
-    const payoff=blade?dps(blade)*mult(boss,blade[4]):0;
-    const best=Math.max(...weapons.map(t=>dps(t)*mult(boss,t[4])));
+    const payoff=blade?dps(blade)*mult(boss,state.retained||blade[4]):0;
+    const best=Math.max(...pool.filter(x=>x.w&&x.lv<=100).map(x=>dps(x.w)*mult(boss,state.retained||x.w[4])));
     // Reward the route's strongest boss matchup only while it is missing.
-    if(payoff>=best&&best>0)first.weight+=2.5;
+    if((payoff>=best&&best>0)||first.name===routeGoals.assess(state).weapon)first.weight+=2.5;
    }
    loot.sort((a,b)=>b.weight-a.weight||rank(a)-rank(b)||a.name.localeCompare(b.name));
   }
@@ -225,6 +233,8 @@ const huntPlan=(()=>{
     const advance=order(i+1).filter(n=>pack(n).every(k=>mons[k].lv<=levels[i]+gap));
     options=options.concat(advance);
    }
+   if(guided()&&i===4&&stats[i].weapon?.[0]==='Energy Trident')options.push('Storm Giant');
+   if(i>=5)options=routeGoals.candidates(options,stats[i]);
    options=uniqueCamps(options);
    const wanted=targets(i,stats[i]);
    const list=options.map((n,j)=>measure(n,i,j,stats[i],wanted));
@@ -243,7 +253,7 @@ const huntPlan=(()=>{
     const guide=blades()&&bladePlan.end(i)?bladePlan.endGuide(t.n,i):blades()&&bladePlan.late(i)?bladePlan.routeWeight(t.n,i)*(gearFirst()?22:14):blades()&&bladePlan.middle(i)?0:(t.rank===0?1:.36/t.rank)*(confidence===1?(stats[i].items.length>=3?9:17):35)+(t.rank===0&&i===levels.length-1?20:0);
     const crowd=t.busy?openingPlan.settings.lost*.65:0;
     const push=blades()&&(bladePlan.late(i)||bladePlan.end(i))&&gearFirst();
-    t.base=guide+(push?26:gearFirst()?42:76)*t.rate/maxRate+(push?52:gearFirst()?46:14)*t.value/maxLoot-crowd;
+    t.base=guide+(i>=5&&!t.busy?routeGoals.preference(t.n,stats[i]):0)+(push?26:gearFirst()?42:76)*t.rate/maxRate+(push?52:gearFirst()?46:14)*t.value/maxLoot-crowd;
    }
    const pin=pins.get(lockKey(i));
    if(pin&&options.includes(pin))picks[i]=pin;else delete picks[i];
@@ -282,7 +292,7 @@ const huntPlan=(()=>{
  }
  function summary(){
   const route=rows.slice(3).map((list,k)=>[k+3,picks[k+3]||list[0]]);
-  $('huntPath').innerHTML=route.map(([i,n])=>'<a href="#s'+i+'"><b>'+levels[i]+'</b> '+escape(camp(n))+(picks[i]?' · pinned':'')+'</a>').join('')+(abyss()?'<a href="#destinationStep"><b>'+keepStart()+'</b> Abyss Keep</a>':'');
+  $('huntPath').innerHTML=route.map(([i,n])=>'<a href="#s'+i+'"><b>'+levels[i]+'</b> '+escape(routeGoals.transition(i,n)?.label||camp(n))+(picks[i]?' · pinned':'')+'</a>').join('')+(abyss()?'<a href="#destinationStep"><b>'+keepStart()+'</b> Abyss Keep</a>':'');
   $('modeHint').hidden=true;
   renderEditor();
  }

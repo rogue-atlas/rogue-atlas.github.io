@@ -50,6 +50,7 @@
 .simple .stage:hover{background:#101c26}
 .simple .quickGoal{display:block;grid-column:1/-1;order:5;margin:12px 0;padding:12px 16px;background:#112529;border-left:3px solid var(--mint);color:#c4d4df}
 .quickGoal b{color:var(--mint)}
+.quickThreshold{margin-top:4px}
 .simple .stage.expanded>.card{min-width:0}
 .simple #buildBox>summary{padding-left:8px}
 .simple.showSettings #openBox{margin-top:54px}
@@ -324,7 +325,7 @@ let r=model20(n,w,l);
 return '<div class="alt"><b>'+camp(n)+'</b><p>'+r.output.toFixed(1)+' adjusted base DPS · '+r.raw.toFixed(1)+' incoming DPS</p><small>'+[...paths.slice(0,3),'Magic Crystal Spear'].map(t=>t+' '+model20(n,weapons.find(a=>a[0]===t),l).output.toFixed(1)).join(' · ')+'</small></div>'}).join('')}
 function tenOrder(i){
 let n=startTen(),w=branch(i),south=['earlyGlut','southFire'].includes(n),local=n==='earlyPirate'?'Swashbuckler':south?'Glutton Slave':null;
-let first=w==='Energy Trident'?(i===5||toxic()&&i===4&&gearFirst()?'Ettin':'Cyclops'):w==='Poison Trident'?(n==='northFire'?'Swashbuckler':local||'Glutton Slave'):local||(w==='Diseased Spear'?'Death Tyrant':'Cyclops');
+let first=w==='Energy Trident'?(i>=4||gearFirst()?'Ettin':'Cyclops'):w==='Poison Trident'?(n==='northFire'?'Swashbuckler':local||'Glutton Slave'):local||(w==='Diseased Spear'?'Death Tyrant':'Cyclops');
 return [...new Set([first,...(w==='Energy Trident'?['Ettin']:[]),...(w==='Poison Trident'?['Swashbuckler','Glutton Slave']:[]),...targets20,...(i===5?['Ettin','Storm Giant']:[])])]}
 function midNote(n){
 if(middle[n]||['west','zon','animals','local'].includes(n))return starts[n][3];
@@ -587,7 +588,7 @@ function destinationStep(){
   '<div class="quickLoot">'+area[1]+' resistance · '+area[0]+'</div>';
  const note=abyss()?'Entry level is an estimate. Move as soon as the spear is usable and your defences cover both elements. Aim for 60% dark against '+boss+'.':keep?boss+' · Aim for 60% dark.':'';
  return '<section id="destinationStep" class="stage"><div class="lvl"><b>'+(abyss()?'LEVEL':'')+'</b>'+range+'</div>'+
-  '<div class="quick"><div><b>'+title+'</b> '+link+'</div>'+entry+'<button class="mini" data-quick="goal" aria-label="Destination details" aria-expanded="false">Details</button></div>'+
+  '<div class="quick"><div><b>'+title+'</b> '+link+routeGoals.overview()+'</div>'+entry+'<button class="mini" data-quick="goal" aria-label="Destination details" aria-expanded="false">Details</button></div>'+
   (note?'<div class="quickGoal">'+note+'</div>':'')+'<div class="destinationFull"></div></section>';
 }
 function renderDestination(){
@@ -631,6 +632,12 @@ for(let t of [['Helmet of Annihilation',85,40,10,0,0,0,0,0,5,5],['Ethereal Shiel
 top(ws,i<5?['Energy Trident','Magic Crystal Spear','Diseased Spear']:['Trident of Ages','Staff of Impartiality','Trident of Poseidon','Flameforged Lance','Energy Trident']);
 top(as,['Ethereal Shield','Helmet of Annihilation','Leggings of Rage','Magic Plate Vs Fire','Fire Shield','Magic Shield Vs Cold',...crystal]);
 }else if(necro()&&i>=5)cryptPriority(ws,as,n);else if(toxic()&&i>=3)poisonPriority(ws,as,n,i);else if(guided())priority(ws,as,step);
+if((guided()||blades())&&i<3){
+ const held=openingPlan.weapon(i);
+ const base=held?dps(held):6;
+ ws=ws.filter(t=>t[0]!==held?.[0]&&(dps(t)>base||t[4]&&dps(t)*1.25>base));
+ if(i===0)ws.sort((a,b)=>a[3]-b[3]||dps(b)-dps(a));
+}
 let targets=abyss()&&!(gearFirst()&&i>=5)&&step>=3&&step<=5&&branch(i)==='Energy Trident'?ws.filter(w=>w[0]==='Serpent Staff'):ws;
 return {members,ws,as,targets}
 }
@@ -648,18 +655,16 @@ function compactRow(i,n,items,orderedWeapons){
  const labels=unique(items),targets=unique(drops);
  const weapon=x=>weapons.some(w=>w[0]===x);
  const important=x=>/ Scale$|Ice Crystal$/.test(x)||x===area[0]+' tatters'||specialSources[x];
- const primary=targets.find(important)||labels.find(important);
+ const primary=targets.find(important)||(!entry&&labels.find(important));
  const guidedWeapon=guided()&&entry?orderedWeapons.find(w=>targets.includes(w[0]))?.[0]:null;
  const top=unique([guidedWeapon||targets.find(weapon)||(!entry&&labels.find(weapon)),primary,
   guidedWeapon&&labels.find(x=>x!==primary&&!weapon(x)&&targets.includes(x)),
-  targets.find(x=>x!==primary&&!weapon(x))||labels.find(x=>x!==primary&&!weapon(x)),...targets,...labels.filter(x=>!entry||!weapon(x))]).slice(0,3);
+  targets.find(x=>x!==primary&&!weapon(x)),...targets,...labels.filter(x=>!entry||!weapon(x)&&!important(x)&&!x.endsWith(" tatters"))]).slice(0,3);
  const status=[picks[i]?'Pinned':'',entry?.busy?'Contested':''].filter(Boolean).join(' · ');
  const title=camp(n);
- let goalLine='';
- if(i===levels.length-1&&blades()){
-  const ready=bladePlan.checkBoss(huntPlan.profileAt(i)).ready;
-  goalLine='<div class="quickGoal">'+area[2]+(ready?' · Targets met':' · Check gear in Details')+'</div>';
- }
+ const move=routeGoals.transition(i,n);
+ const goalLine=move?'':routeGoals.status(i,n,true);
+ if(move)return '<div class="quick"><div><b>'+move.label+'</b> '+move.link+'</div><div class="quickLoot">'+move.action+move.alt+'</div><button class="mini" data-quick="'+i+'" aria-expanded="false">Details</button></div>';
  return '<div class="quick"><div><b>'+title+'</b> '+map(point(n),'⌖ ')+(status?'<small class="gold">'+status+'</small>':'')+'</div>'+
   '<div class="quickLoot">'+(top.length?top.join('<span> · </span>'):'XP farm')+'</div>'+
   '<button class="mini" data-quick="'+i+'" aria-label="Stage details for level '+levels[i]+'" aria-expanded="false">Details</button></div>'+goalLine;
@@ -709,7 +714,7 @@ let advice=blades()?'':guided()&&(i===2||stage20(i)||i>=5)?"":i===0||guided()?mo
 let fallback=pts[1]?'<p>Second location · '+map(pts[1],'')+'</p><small>'+groups[pts[1]].map(t=>t+' '+mons[t].lv).join(' · ')+'</small>':'';
 const concise=compactRow(i,n,items,targets);
 if(i===1&&guided())items=[];let alternatives=alts.map(t=>'<div class="alt"><div class="row"><b>#'+(list.indexOf(t)+1)+' &nbsp; '+camp(t)+'</b> '+map(point(t),'')+'<button class="end mini" data-pick="'+t+'" data-i="'+i+'">Use camp</button></div>'+(i<3?openingPlan.note(i,t):huntPlan.note(t,i))+(blades()&&i===1?'':i===2?tenSummary(t)+tenLinks(t):i===1?'<p>'+midNote(t)+'</p>':starts[t]?approach(t):'')+roster(t,i)+windowInfo(t,i)+'<small>'+info(t,i).items.join(' · ')+'</small></div>').join('');
-return '<div class="lvl"><b>LEVEL</b>'+levels[i]+'–'+stageLast(i)+'</div>'+concise+'<div class="card"><div class="pad">'+huntPlan.selector(i)+'<div class="row" style="margin-top:6px"><span class="rank">'+(picks[i]?'Your pick · #'+(list.indexOf(n)+1):'First choice')+'</span><span class="end">'+map(pts[0],'⌖ ')+'</span></div><h3 style="margin-top:6px">'+camp(n)+'</h3>'+(i<3?openingPlan.note(i,n):huntPlan.note(n,i))+xpInfo(n,i)+roster(n,i)+(huntPlan.hasGear(i)?'<details><summary>Camp guide and example upgrades</summary><div class="pad">':'')+windowInfo(n,i)+(blades()?bladePlan.guide(n,i):castle()&&i>=5?castleNotes(n,i):frostRoute()&&i>=5?iceNotes(n,i):fireRoute()&&i>=5?fireNotes(n,i):necro()&&i>=5?cryptNotes(n,i):toxic()&&i>=5?poisonNotes(n,i):gearFirst()&&!guided()&&n==='Black Dragon'&&i===7?earlyDragonPlan():guided()&&i>=5?latePlan(n,i):stage20(i)?advice20(n,i):i===2?tenSummary(n)+(guided()?decision(n):tenLinks(n)):i===0?travel(n):'<p>'+(i===1?midNote(n):why(n,i))+'</p>')+(advice?'<p class="gold sub">'+advice+'</p>':'')+(huntPlan.hasGear(i)?'</div></details>':'')+'<div class="tagrow">'+items.map(t=>tag(t,'item')).join('')+'</div></div>'+fieldGear(n,i)+(blades()?bladePlan.stepKit(i)+bladePlan.compare(n,i)+(i===1?comparison():''):castle()&&i>=5?castleCompare(i,[n,...alts]):frostRoute()&&i>=5?iceCompare(i,[n,...alts]):fireRoute()&&i>=5?fireCompare(i,[n,...alts]):necro()&&i>=5?cryptCompare(i,[n,...alts]):toxic()&&i>=5?poisonCompare(i,[n,...alts]):stage20(i)?compare20(i):guided()&&i===2?tenDetails(n):i===1&&guided()?progression()+comparison():'')+(alternatives||fallback?'<details><summary>Other locations &nbsp; · &nbsp; '+alts.slice(0,2).map(camp).join(', ')+'</summary><div class="pad">'+fallback+alternatives+'</div></details>':'')+detail+'</div>'}
+return '<div class="lvl"><b>LEVEL</b>'+levels[i]+'–'+stageLast(i)+'</div>'+concise+'<div class="card"><div class="pad">'+huntPlan.selector(i)+routeGoals.status(i,n,false)+'<div class="row" style="margin-top:6px"><span class="rank">'+(picks[i]?'Your pick · #'+(list.indexOf(n)+1):routeGoals.transition(i,n)?.alt?'Alternative farm':'First choice')+'</span><span class="end">'+map(pts[0],'⌖ ')+'</span></div><h3 style="margin-top:6px">'+camp(n)+'</h3>'+(i<3?openingPlan.note(i,n):huntPlan.note(n,i))+xpInfo(n,i)+roster(n,i)+(huntPlan.hasGear(i)?'<details><summary>Camp guide and example upgrades</summary><div class="pad">':'')+windowInfo(n,i)+(blades()?bladePlan.guide(n,i):castle()&&i>=5?castleNotes(n,i):frostRoute()&&i>=5?iceNotes(n,i):fireRoute()&&i>=5?fireNotes(n,i):necro()&&i>=5?cryptNotes(n,i):toxic()&&i>=5?poisonNotes(n,i):gearFirst()&&!guided()&&n==='Black Dragon'&&i===7?earlyDragonPlan():guided()&&i>=5?latePlan(n,i):stage20(i)?advice20(n,i):i===2?tenSummary(n)+(guided()?decision(n):tenLinks(n)):i===0?travel(n):'<p>'+(i===1?midNote(n):why(n,i))+'</p>')+(advice?'<p class="gold sub">'+advice+'</p>':'')+(huntPlan.hasGear(i)?'</div></details>':'')+'<div class="tagrow">'+items.map(t=>tag(t,'item')).join('')+'</div></div>'+fieldGear(n,i)+(blades()?bladePlan.stepKit(i)+bladePlan.compare(n,i)+(i===1?comparison():''):castle()&&i>=5?castleCompare(i,[n,...alts]):frostRoute()&&i>=5?iceCompare(i,[n,...alts]):fireRoute()&&i>=5?fireCompare(i,[n,...alts]):necro()&&i>=5?cryptCompare(i,[n,...alts]):toxic()&&i>=5?poisonCompare(i,[n,...alts]):stage20(i)?compare20(i):guided()&&i===2?tenDetails(n):i===1&&guided()?progression()+comparison():'')+(alternatives||fallback?'<details><summary>Other locations &nbsp; · &nbsp; '+alts.slice(0,2).map(camp).join(', ')+'</summary><div class="pad">'+fallback+alternatives+'</div></details>':'')+detail+'</div>'}
 function rebuild(event){
 const switching=event?.target===$('priorityMode')||event?.target===party;
 if(event?.target===$('reset')){openingPlan.unlock();huntPlan.clearPins()}
@@ -1383,7 +1388,7 @@ if(i>=5){ws.push(...fireArms.filter(w=>sources(n,w[2]).length));if(sources(n,125
 top(ws,i<5?['Energy Trident','Magic Crystal Spear','Diseased Spear']:['Blood Trident','Staff of Impartiality','Lich Staff','Serpent Staff','Trident of Poseidon',"Heaven's Reach"]);
 top(as,['Elemental Disruptor','Leggings of Rage','Magic Shield Vs Elec','Magic Plate Vs Poison','Magic Crystal Armor',...crystal])}
 
-</script><script src="build-data.js?v=2"></script><script src="opening.js?v=3"></script><script src="hunting.js?v=6"></script><script src="blades.js?v=4"></script><script>
+</script><script src="build-data.js?v=2"></script><script src="opening.js?v=3"></script><script src="hunting.js?v=7"></script><script src="blades.js?v=5"></script><script src="progression.js?v=1"></script><script>
 loadFamily();
 function modal(t,b){$('mt').textContent=t;$('body').innerHTML=b;$('modal').showModal()}
 $('help').onclick=()=>modal('How routes are ranked',`<p>The route starts at zero XP and uses the supplied 10,000 XP threshold for level 5. Later levels are estimates using the matching level number as the table index. The Codex level widget uses the previous index, so later thresholds need in-game confirmation.</p><p>Each pin lists the enemies mapped in its 16-tile chunk. Spawns can vary nearby. Damage factors include element and level gap, excluding perks, armour and accuracy. Shared pins count once. For the Abyss route, the poison branch favours Gluttons near Parian and Pirates if already on Krythan. Actual spawn proportions and travel costs could reverse that order. Other routes retain the highest ranked representative at each pin. The first three camps are ranked together from Jeel. Enter usable drops and mark contested pins in Season opening. The model uses estimated travel, damage, party turnover and upgrade opportunities. Pinned openings persist until released or reset. Later stages compare mixed spawns, gear, perks and travel for the selected destination.</p>

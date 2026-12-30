@@ -69,7 +69,7 @@ const bladePlan=(()=>{
   const [name,,lvl]=t,held=state.weapon;
   if(lvl<35||lvl>65||lvl>state.level+35)return 0;
   const base=held?dps(held):Math.min(60,35+(state.level-20)*1.5);
-  const gain=m=>dps(t)*mult(m,t[4])/(base*mult(m,state.element))-1;
+  const gain=m=>dps(t)*mult(m,state.retained||t[4])/(base*mult(m,state.element))-1;
   const match=mons[area[2]];
   const next=[mons.Pirate,mons[tyrant],mons.Cyclops,match];
   if([A,N].includes(goal.value))next.push(mons.Blightscale);
@@ -123,7 +123,7 @@ const bladePlan=(()=>{
   const d=goal.value,held=state.weapon;
   if(t[2]<50||t[2]>100||held?.[0]===t[0])return 0;
   const base=held?dps(held):estimate(state.level);
-  const gain=m=>dps(t)*mult(m,t[4])/(base*mult(m,state.element))-1;
+  const gain=m=>dps(t)*mult(m,state.retained||t[4])/(base*mult(m,state.element))-1;
   const farm=farmTarget(d);
   const best=Math.max(gain(mons[farm]),gain(mons[area[2]]));
   if(best<.025)return 0;
@@ -199,13 +199,13 @@ const bladePlan=(()=>{
  function endWeight(t,state){
   const boss=mons[area[2]],held=state.weapon;
   const current=held?dps(held)*mult(boss,state.element):estimate(state.level);
-  const hit=dps(t)*mult(boss,t[4]);
+  const hit=dps(t)*mult(boss,state.retained||t[4]);
   if(t[0]===held?.[0]||hit<=current+.01)return 0;
   return t[0]===endgame[goal.value][0]?4:Math.min(3,5*(hit/current-1));
  }
  function endGuide(n,i){
   const d=goal.value;
-  if(n===area[2])return gearFirst()&&(d!==H||i===12)?80:0;
+  if(n===area[2])return 0;
   if(d===H&&i===11&&gearFirst()&&checkBoss(huntPlan.profileAt(i)).ready&&n==='Orcus')return 55;
   const preferred=({
    [A]:[black,knight],[N]:[knight,black],[T]:['Hydra','Hivemind'],
@@ -422,7 +422,7 @@ const bladePlan=(()=>{
   const chosen=list.find(t=>t.n===n),held=state.weapon;
   const match=farmTarget(d);
   const enemy=mons[match],boss=mons[area[2]],base=chosen.baseDps;
-  const vs=(m,t)=>t?dps(t)*mult(m,t[4]):base*mult(m,state.element);
+  const vs=(m,t)=>t?dps(t)*mult(m,state.retained||t[4]):base*mult(m,state.element);
   const gain=t=>Math.max(vs(enemy,t)/vs(enemy),vs(boss,t)/vs(boss));
   const picks=weapons.filter(t=>lateGain(t,state)>0&&sources(n,t[2]).length).sort((a,b)=>gain(b)-gain(a));
   const best=picks[0];
@@ -434,7 +434,7 @@ const bladePlan=(()=>{
    const blade=t.loot.find(x=>w(x.name)),kit=t.loot.find(x=>!w(x.name));
    return '<div class="alt"><b>#'+(j+1)+' '+camp(t.n)+(t.n===n?' · selected':'')+(t.busy?' · contested':'')+'</b><p>'+(t.baseDps*t.hit).toFixed(1)+' DPS · '+Math.round(t.pressure)+' incoming · '+Math.ceil(t.seconds)+'s travel</p><small>'+[blade,kit].filter(Boolean).map(x=>x.name+' from '+x.yes.join(', ')).join(' · ')+'</small></div>';
   }).join('');
-  return '<div class="pad"><b class="gold">'+(gearFirst()?'Gear first':'XP first')+' · '+d+'</b><p>'+change+'</p><small>'+(clear>levels[i]?'Level penalties end at '+clear+'. ':'No level penalty here. ')+'Weapon comparison uses native drops and your current element before stats or perks.</small><p>'+exits[d][i<9?0:1]+'</p></div>'+
+  return '<div class="pad"><b class="gold">'+(gearFirst()?'Gear first':'XP first')+' · '+d+'</b><p>'+change+'</p><small>'+(clear>levels[i]?'Level penalties end at '+clear+'. ':'No level penalty here. ')+'Weapon comparison includes retained element conversions before stats and damage perks.</small><p>'+exits[d][i<9?0:1]+'</p></div>'+
    '<details><summary>Compare camps · '+(held?.[0]||base+' DPS estimate')+'</summary><div class="pad">'+rows+'<small>One kill per mapped type. Damage includes level penalties and equipped damage perks before stats. Incoming DPS is before armour. Eligibility uses ±5 item levels. Respawns and exact drop chances are unknown.</small></div></details>';
  }
  function compare(n,i){
