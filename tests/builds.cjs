@@ -1,0 +1,67 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../builds.html')).href;
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
+ try{
+  const page=await browser.newPage({viewport:{width:375,height:812}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(url);
+  const count=await page.evaluate(()=>{
+   for(const item of pvp.items.values()){
+    const b=pvp.blank(),i=pvp.slots.indexOf(item.slot);
+    b.gear[i]=pvp.normalize(i,{code:item.code,rarity:4,mastery:10});
+    const c=calculate(b);
+    if(Object.values(c).some(Number.isNaN)||c.res.some(Number.isNaN)||item.family&&!c.dps)throw Error(item.name);
+   }
+   return pvp.items.size;
+  });
+  const field=(i,k)=>'#slot'+i+' [data-k="'+k+'"]';
+  await page.fill('#name','Test & check');
+  await page.fill('#character [data-k=str]','100');
+  await page.fill('#character [data-k=dex]','85');
+  await page.fill('#character [data-k=con]','38');
+  assert.equal(await page.textContent('#points'),'0 points left');
+  await page.selectOption(field(0,'code'),'w847');
+  await page.selectOption(field(0,'perk'),'Lifesteal');
+  await page.selectOption(field(0,'mastery'),'10');
+  await page.selectOption(field(0,'key'),'Precision');
+  await page.fill(field(0,'str'),'12');
+  await page.fill(field(0,'dex'),'15');
+  const s=await page.evaluate(()=>calculate(build));
+  assert.equal(s.str,112);assert.equal(s.dex,88);assert.equal(s.con,43);
+  assert.equal(s.hp,2174);assert.equal(s.crit,39);assert.equal(s.life,8);
+  assert.equal(s.hit,5);assert.equal(s.res[0],4);
+  assert.ok(Math.abs(s.bleed-11.2)<.001);
+  await page.selectOption(field(0,'mastery'),'4');
+  assert.equal(await page.evaluate(()=>calculate(build).crit),34);
+  await page.selectOption(field(0,'rarity'),'1');
+  assert.equal(await page.evaluate(()=>calculate(build).life),0);
+  for(const [idx,id] of ['a233','a40','a825','a627','a447','a1022'].entries()){
+   await page.selectOption(field(idx+1,'code'),id);
+   await page.selectOption(field(idx+1,'perk'),'Lifesteal');
+  }
+  assert.equal(await page.evaluate(()=>calculate(build).life),24);
+  await page.click('#max');
+  await page.selectOption(field(1,'key'),'Vitality');
+  await page.selectOption(field(2,'key'),'Vitality');
+  assert.ok(await page.evaluate(()=>calculate(build).warnings.some(x=>x.includes('only applies once'))));
+  await page.click('#save');
+  const snapshot=await page.evaluate(()=>pvp.encode(build));
+  await page.reload();await page.selectOption('#saved','0');
+  assert.equal(await page.evaluate(()=>pvp.encode(build)),snapshot);
+  await page.goto(url+snapshot);await page.reload();
+  assert.equal(await page.evaluate(()=>pvp.encode(build)),snapshot);
+  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await page.selectOption('#priority','gear');await page.click('#plan');
+  await page.waitForSelector('#buildItems .buildItem');
+  assert.equal(await page.inputValue('#priorityMode'),'gear');
+  assert.equal(await page.locator('#buildItems .buildItem').count(),7);
+  assert.ok(await page.locator('#buildStops').innerText());
+  await page.click('#libraryLink');await page.waitForSelector('#slot0');
+  assert.equal(await page.evaluate(()=>pvp.encode(build)),snapshot);
+  assert.deepEqual(errors,[]);
+  console.log(count+' items checked. PvP stats, limits, saving, sharing and round trip passed.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

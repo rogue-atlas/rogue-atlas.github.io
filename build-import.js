@@ -239,11 +239,12 @@ function syncHunts(){
  const items=build.flatMap((t,i)=>owned.has(i)?[{name:t.name,perk:applied.has(i)?t.extra:'',tier:t.tier}]:[]);
  huntPlan.imported(items,needs());
 }
-function load(){
+function load(character){
  try{
-  const next=decode(byId('buildLink').value.trim());
+  const next=character?pvp.targets(character):decode(byId('buildLink').value.trim());
   const type=next.find(e=>e.item?.[2]==='Weapon')?.item[5];
   familyNotice='';
+  if(character)setCharacter(character);
   if(type&&[...family.options].some(o=>o.value===type)){
    if(family.value!==type){family.value=type;loadFamily()}
   }else if(next.some(e=>e.slot==='Weapon'))familyNotice='No dedicated weapon route for this weapon. Using the selected family.';
@@ -264,7 +265,7 @@ byId('buildItems').onchange=e=>{
  set[e.target.checked?'add':'delete'](Number(o??a));syncHunts();show();
 };
 byId('clearBuild').onclick=()=>{
- build=[];owned.clear();applied.clear();byId('buildLink').value='';byId('buildError').textContent='';byId('buildItems').innerHTML='';byId('buildStops').innerHTML='';syncHunts();show();
+ setCharacter(null);build=[];owned.clear();applied.clear();byId('buildLink').value='';byId('buildError').textContent='';byId('buildItems').innerHTML='';byId('buildStops').innerHTML='';syncHunts();show();
 };
 byId('buildStops').onclick=e=>{
  const {use,row}=e.target.dataset;
@@ -273,6 +274,20 @@ byId('buildStops').onclick=e=>{
  const b=[...byId('s'+use).querySelectorAll('[data-pick]')].find(t=>t.dataset.pick===n);
  if(b)b.click();
 };
+function setCharacter(b){
+ byId('buildLabel').textContent=b?'PvP · '+(b.name||'Untitled build'):'Import a Codex build';
+ byId('codexHelp').hidden=!!b;byId('buildLink').hidden=!!b;
+ byId('buildForm').querySelector('[type=submit]').hidden=!!b;
+ byId('libraryLink').textContent=b?'Edit build':'Builds';
+ byId('libraryLink').href='builds.html'+(b?pvp.encode(b):'');
+ if(!b&&location.hash.startsWith('#pvp1='))location.hash='';
+}
+const character=pvp.decode(location.hash);
+if(character?.gear.some(Boolean)){
+ priorityMode.value=new URLSearchParams(location.search).get('priority')==='gear'?'gear':'xp';
+ rebuild();load(character);
+ byId('buildBox').open=true;
+}
 let pending=false;
 new MutationObserver(records=>{
  if(!build.length||pending||!records.some(r=>r.target.id==='route'||r.target.classList.contains('stage')))return;

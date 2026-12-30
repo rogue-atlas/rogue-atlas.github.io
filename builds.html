@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PvP build planner · Rogue Atlas</title>
+<link rel="stylesheet" href="builds.css?v=1">
+<header><nav><a class="brand" href="index.html"><svg width="34" height="40" viewBox="0 0 40 46" fill="none" stroke="#ebc17d" stroke-width="1.7"><path d="M20 2 37 12V33L20 44 3 33V12ZM20 6 14 25 20 21 26 25ZM20 21V39M7 30 13 27 20 31 27 27 33 30"/></svg>Rogue Atlas</a>
+<a href="index.html">Route planner</a><a href="builds.html" aria-current="page">Builds</a></nav></header>
+<main>
+<div class="kicker">Project Rogue &nbsp; / &nbsp; Player vs player</div>
+<h1>PvP build planner</h1>
+<div class="toolbar"><label>Build name<input id="name" maxlength="64" placeholder="Untitled build"></label>
+<label>My builds<select id="saved"></select></label><button id="save" class="gold">Save build</button><button id="new">New</button><button id="share">Copy link</button></div>
+<div id="notice" role="status">Builds are saved in this browser. Use a link to share a copy.</div>
+<input id="link" aria-label="Shareable build link" readonly hidden>
+<div class="layout">
+<div>
+<section><div class="title"><h2>Character</h2><span id="points"></span></div>
+<div id="character"></div><p id="racial"></p></section>
+<section><div class="title"><h2>Equipment</h2><button id="max">Max mastery</button></div>
+<p>Epic or higher unlocks a perk. Mastery 5 unlocks a keystone.</p>
+<div id="slots"></div></section>
+</div>
+<aside id="preview"><section>
+<div class="title"><h2>Character stats</h2><a class="return" href="#character">↑ Edit</a></div>
+<div id="stats" aria-live="polite"></div>
+<div class="actions"><select id="priority" aria-label="Route priority"><option value="xp">XP first</option><option value="gear">Gear first</option></select><a id="plan" class="gold">Plan route →</a></div>
+<p>Plan acquisition for selected items and applied perks. Mastery and rarity rolls stay in the build editor.</p>
+</section></aside>
+</div>
+<details><summary>Calculation notes</summary>
+<p>Stats include assigned rolls, race, mastery and the three strongest copies of each perk. Identical keystones count once. Resistances cap at 60%. Weapon skill is the value you enter. Bleed requires 100 trained Strength. Critical chance uses trained Dexterity.</p>
+<p>Damage assumes every strike lands, before criticals, enemy mitigation, PvP scaling and triggered effects. Conditional perks are listed separately. PvP lifesteal uses double the PvE perk rate. Estimates follow the <a href="https://traecneh.github.io/Project-Rogue-Codex/pages/General/build-planner.html">Codex planner</a> and <a href="https://traecneh.github.io/Project-Rogue-Codex/pages/systems/perks.html">perk data</a>.</p>
+</details>
+<a class="jump" href="#preview">View stats ↓</a>
+</main>
+<script src="build-data.js?v=2"></script><script src="pvp-data.js?v=1"></script><script src="catalog.js?v=1"></script><script src="builds.js?v=1"></script>
+</html>
