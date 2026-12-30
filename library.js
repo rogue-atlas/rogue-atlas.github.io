@@ -20,7 +20,7 @@ const collection=[{
  summary:"A high-Constitution Lightbringer build that combines healing on hit with poison and disease.",
  build:{
   name:'The Finisher',description:"The Finisher uses 168 base Constitution for long fights. Three copies of Bloodthirster III heal a share of your maximum HP when they trigger. Lifesteal and Vampiric add 12% PvP leech, while two copies of Juggernaut III can reduce incoming damage.\n\nLightbringer’s innate Finisher III boosts damage against low-health targets. Its attacks deal Holy damage. Envenomation on Nycadaemons Favor and Lycan on Werewolf Skin let the same weapon inflict poison and disease. Vile Sample raises disease chance to 21%. With only 5 trained Strength, this build trades bleed for staying power.",
-  race:'Human',level:100,skill:100,str:5,dex:50,con:168,
+  race:'Human',level:100,skill:110,str:5,dex:50,con:168,
   gear:[
    ["w285",4,"Juggernaut","Precision",5,6,7],
    ["a231",4,"Juggernaut","Brutality",4,7,10],

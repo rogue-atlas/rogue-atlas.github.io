@@ -11,7 +11,7 @@ const pvp=(()=>{
   const code=(slot==='Weapon'?'w':'a')+id,meta=pvpData.items[code],stats=buildData.stats[code];
   if(meta&&stats&&slots.includes(slot))items.set(code,{code,item,name,slot,req,family,innate,stats,meta});
  }
- const blank=()=>({name:'',description:'',race:'Komodan',level:100,skill:100,str:5,dex:5,con:5,gear:slots.map(()=>null)});
+ const blank=()=>({name:'',description:'',race:'Komodan',level:100,skill:110,str:5,dex:5,con:5,gear:slots.map(()=>null)});
  const number=(x,min,max)=>Math.min(max,Math.max(min,Math.trunc(Number(x)||0)));
  function normalize(i,x){
   const a=items.get(x?.code);
