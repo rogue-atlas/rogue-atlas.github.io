@@ -71,6 +71,7 @@ const huntPlan=(()=>{
  function targets(i,state){
   const result=[];
   const owned=new Set(state.items.map(x=>x.name));
+  const bossCheck=blades()&&bladePlan.end(i)?bladePlan.checkBoss(state):null;
 
   const preferred=area[1].split(' / ');
   const perksWanted=[area[0],...preferred.map(x=>resistNames[el.indexOf(x)])].filter(Boolean);
@@ -83,7 +84,10 @@ const huntPlan=(()=>{
    if(owned.has(name))continue;
    const old=slots.get(slot);
    let weight=0;
-   if(item.w&&blades()&&bladePlan.late(i)){
+   if(item.w&&blades()&&bladePlan.end(i)){
+    weight=bladePlan.endWeight(item.w,state);
+    if(!weight)continue;
+   }else if(item.w&&blades()&&bladePlan.late(i)){
     weight=bladePlan.lateGain(item.w,state);
     if(!weight)continue;
    }else if(item.w&&blades()&&bladePlan.middle(i)){
@@ -96,14 +100,14 @@ const huntPlan=(()=>{
     if(name==='Energy Trident'&&i<=5)weight=2;
     if(blades()&&i<=5&&bladePlan.firstUpgrade(name))weight=1.65;
    }else{
-    if(req>70)continue;
+    if(req>70||bossCheck?.ready)continue;
     const better=preferred.some(e=>{let j=el.indexOf(e);return j>=0&&state.resist[j]<60&&item.stats[j+1]>(old?.stats[j+1]||0)});
     if(better)weight=blades()&&bladePlan.middle(i) ? .55 : 1;
     if(blades()&&bladePlan.middle(i)){
      if(!weight&&/^Holy (Helm|Gauntlets|Leggings|Platemail)$/.test(name)&&(!old||old.stats[0]<item.stats[0]))weight=.45;
      if(name==='Magic Shield Vs Acid'&&!old)weight=.7;
     }
-    if(blades()&&bladePlan.late(i)){
+    if(blades()&&(bladePlan.late(i)||bladePlan.end(i))){
      weight=bladePlan.kitWeight(name)||weight*.45;
      if(old&&bladePlan.kitWeight(old.name)&&!bladePlan.kitWeight(name))continue;
     }
@@ -119,6 +123,7 @@ const huntPlan=(()=>{
    else if(name.startsWith('Banished '))result.push({name:'Banished armour',special:['Banished Soldier'],weight});
   }
   if(i>=5)for(const p of perksWanted){
+   if(bossCheck&&(bossCheck.ready||p===area[0]&&bossCheck.count>=bossCheck.wanted))continue;
    const j=resistNames.indexOf(p);
    if((state.bonus.get(p)?.length||0)>=3||j>=0&&state.resist[j]>=60)continue;
    result.push({name:p+' tatters',perk:p,weight:1.3});
@@ -146,7 +151,7 @@ const huntPlan=(()=>{
  function measure(n,i,rank,state,wanted){
   const names=pack(n),partyN=openingPlan.players(),cfg=openingPlan.settings;
   const hp=names.reduce((sum,k)=>sum+mons[k].hp,0);
-  const base=state.weapon?dps(state.weapon):blades()&&bladePlan.late(i)?bladePlan.estimate(state.level):blades()&&bladePlan.middle(i)?35+(state.level-20)*1.5:Math.min(95,24+state.level*1.12);
+  const base=state.weapon?dps(state.weapon):blades()&&(bladePlan.late(i)||bladePlan.end(i))?bladePlan.estimate(state.level):blades()&&bladePlan.middle(i)?35+(state.level-20)*1.5:Math.min(95,24+state.level*1.12);
   const stat=1+Math.min(100,state.level+20)/50+Math.min(100,Math.max(10,state.level*2-20))/100+.05+state.str/100+state.dex/200;
   let duration=0,hurt=0,multiplier=0;
   for(const k of names){
@@ -219,9 +224,9 @@ const huntPlan=(()=>{
     // The guide encodes map access, progression and boss readiness. Preserve
     // its preference while comparing pace, gear and the cost of moving.
     const confidence=stats[i].items.length?1:.5;
-    const guide=blades()&&bladePlan.late(i)?bladePlan.routeWeight(t.n,i)*(gearFirst()?22:14):blades()&&bladePlan.middle(i)?0:(t.rank===0?1:.36/t.rank)*(confidence===1?(stats[i].items.length>=3?9:17):35)+(t.rank===0&&i===levels.length-1?20:0);
+    const guide=blades()&&bladePlan.end(i)?bladePlan.endGuide(t.n,i):blades()&&bladePlan.late(i)?bladePlan.routeWeight(t.n,i)*(gearFirst()?22:14):blades()&&bladePlan.middle(i)?0:(t.rank===0?1:.36/t.rank)*(confidence===1?(stats[i].items.length>=3?9:17):35)+(t.rank===0&&i===levels.length-1?20:0);
     const crowd=t.busy?openingPlan.settings.lost*.65:0;
-    const push=blades()&&bladePlan.late(i)&&gearFirst();
+    const push=blades()&&(bladePlan.late(i)||bladePlan.end(i))&&gearFirst();
     t.base=guide+(push?26:gearFirst()?42:76)*t.rate/maxRate+(push?52:gearFirst()?46:14)*t.value/maxLoot-crowd;
    }
    const pin=pins.get(lockKey(i));

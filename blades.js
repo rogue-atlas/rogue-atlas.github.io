@@ -41,15 +41,6 @@ const bladePlan=(()=>{
   [H]:[[giants,'Minion','Hellfiend'],['Minion',giants,'Hellfiend'],['Hellfiend','Minion','Cinderdrake'],[ice,'Cinderdrake','Lich',devil],[devil,yeti,ice,red],[red,'Infernal','Demon','Hellfiend'],['Infernal','Demon','Balron',red],['Balron','Demon','Orcus','Hells Warden','Infernal']]
  };
  lines[B]=[...lines[H].slice(0,7),['Juggernaut','Infernal','Demon','Balron']];
- const fast={
-  [A]:[eye,'Blightscale',black,black,knight,black,black,black],
-  [N]:[eye,'Blightscale',black,'Lich',knight,knight,'Anubis','Anubis'],
-  [T]:['Venomdrake','Venomdrake',green,green,'Hydra','Hydra','Nycadaemon','Nycadaemon'],
-  [K]:[giants,'Venomdrake',blue,guard,guard,guard,'Banished Warden','Banished Warden'],
-  [F]:['Yeti','Frost Giant','Ice Golem',red,'Icehand','Icehand','Master of Frost','Master of Frost'],
-  [H]:[giants,'Hellfiend',red,devil,'Infernal','Demon','Balron','Orcus'],
-  [B]:[giants,'Hellfiend',red,devil,'Infernal','Demon','Juggernaut','Juggernaut']
- };
  // Centre of a mapped 16×16 cell. Keep all monster types in each encounter.
  const extra={
   Nightmare:[[632,792],['Nightmare']],
@@ -154,25 +145,115 @@ const bladePlan=(()=>{
   if(p[j-1]?.includes(n))return .55;
   return 0;
  }
+ // The entry benchmark uses a weapon obtainable before the final fight.
+ // Resistance and slayer goals are planning targets, never encounter gates.
+ const end=i=>i===11||i===12;
+ const endgame={
+  [A]:[dark,[eye,scales,black,knight,diver],
+   'Collect Beastslayer and Corrosion Protector on Horrors. Prioritise the black chest and gauntlets. Black Dragons also reach Dagger of Rage, Wall of Darkness and Rage leggings.',
+   'Enter the Keep for Nether Shield from Duskmaws and Voidmaws. Use Shadowfang from Death or Icehand if available. Keep acid protection for the approach.',
+   'Death’s Whisper is a later upgrade from Nycadaemon or Anubis.'],
+  [N]:[holy,[black,knight,'Lich','Phantom',eye,scales],
+   'Farm Black Dragons for Divinity, scales and Consecration. Liches provide Hazmat. Keep Wall of Darkness for the mixed approach.',
+   'The Knight group adds Hand of Fury from Death. With acid capped, the Black Dragon Shield swap adds Consecration but gives up disease resistance.',
+   'Anubis can drop Purifier’s Blade after the first clear.'],
+  [H]:[grips,['Demon','Balron','Orcus',bad,red,devil,yeti,'Lich','Infernal'],
+   'Main Hell first. Hell Spawn can drop Rune Lord’s Robe and Rune Leggings. Take Grips from Red Dragons or Infernal and Demonsbane from ice monsters.',
+   'Move through Lava for Rune gear. On the Isle, Orcus can drop Power Blade before the Warden. Keep disease protection for Hell Spawn.',
+   'Hells Warden reaches Awakened Power Hilt. Power Blade still hits harder here without conversion.'],
+  [B]:[grips,['Infernal',bad,red,devil,yeti,'Lich','Demon','Balron'],
+   'Infernal supplies Rune Shield and can drop Grips. Demon Lord supplies the robe. Collect Hazmat from Hellbinders or Liches and Demonsbane from ice monsters.',
+   'Prioritise cold for Juggernaut. Holy works better on the demon escorts than the boss. Main Hell is optional for Rune Leggings.',
+   'Juggernaut can drop Power Blade after the first clear.'],
+  [F]:[fury,[diver,yeti,ice,devil,red,bad,'Ice Golem','Risen Frost'],
+   'Icehand can drop Hand of Fury. Craft Frost Shield first for its innate Iceshatter. Finish the helm and gloves with ice crystals.',
+   'Red Dragons supply Bottled Fire and Iceshatter. Recheck cold resistance when replacing Magic Absorber. The boss group also contains Cryoblade Revenant.',
+   'Corrosion Shiv is a small native damage gain over Hand of Fury. Its recovery may justify a Balron detour.'],
+  [T]:[fury,['Hydra',green,'Hivemind',venom,'Infernal','Balron',black],
+   'Prioritise the green chest and shield for Antitoxin. Collect Venomshock from Venomdrakes or Green Dragons. Hydra can drop Hand of Fury.',
+   'Corrosion Shiv from Demon Lord, Balron or Rune Warrior adds recovery. Skip the detour if Hand of Fury and the poison set are ready.',
+   'Nycadaemon can drop Death’s Whisper. Its native damage nearly matches Corrosion Shiv.'],
+  [K]:[shadow,[guard,blue,spark,venom,'Infernal','Balron',black],
+   'Collect Venomshock on Venomdrakes. Craft the blue shield or use Banished Shield. Soldiers supply Anti-Shock Collar and Knights can drop Shadowfang.',
+   'Finish Banished armour in the garrison. Move Venomshock rolls to retained pieces. Corrosion Shiv is optional if the Castle set is complete.',
+   'The Warden can drop Power Blade. It nearly matches Corrosion Shiv on electric beasts.']
+ };
+ function checkBoss(state){
+  const d=goal.value,[blade]=endgame[d],boss=mons[area[2]],kit=kits[d];
+  const count=Math.min(3,state.bonus.get(area[0])?.length||0);
+  const wanted=kit[1].filter(p=>p===area[0]).length+kit[0].filter(n=>buildData.items.some(a=>a[1]===n&&a[6]?.startsWith(area[0]+' ('))).length;
+  const resist=area[1].split(' / ').map(e=>[e,state.resist[el.indexOf(e)],d===N&&e==='Disease'?42:60]);
+  const output=state.weapon?dps(state.weapon)*mult(boss,state.element):0;
+  const target=dps(w(blade))*mult(boss,w(blade)[4]);
+  const missing=slots.slice(1).filter((s,j)=>!state.items.some(a=>a.slot===(j===5?'Cosmetic':s)));
+  const ready=!missing.length&&count>=wanted&&resist.every(([,v,t])=>v>=t)&&output>=target-.01;
+  return {blade,count,wanted,resist,output,target,missing,ready};
+ }
+ function endCamps(i){
+  const d=goal.value,list=[...endgame[d][1]];
+  if(d===F&&gearFirst())list.push('Balron');
+  if(d===N&&gearFirst())list.push('Demon');
+  if(d!==A&&checkBoss(huntPlan.profileAt(i)).ready)list.push(area[2]);
+  return list;
+ }
+ function endWeight(t,state){
+  const boss=mons[area[2]],held=state.weapon;
+  const current=held?dps(held)*mult(boss,state.element):estimate(state.level);
+  const hit=dps(t)*mult(boss,t[4]);
+  if(t[0]===held?.[0]||hit<=current+.01)return 0;
+  return t[0]===endgame[goal.value][0]?4:Math.min(3,5*(hit/current-1));
+ }
+ function endGuide(n,i){
+  const d=goal.value;
+  if(n===area[2])return gearFirst()&&(d!==H||i===12)?80:0;
+  if(d===H&&i===11&&gearFirst()&&checkBoss(huntPlan.profileAt(i)).ready&&n==='Orcus')return 55;
+  const preferred=({
+   [A]:[black,knight],[N]:[knight,black],[T]:['Hydra','Hivemind'],
+   [K]:[guard,blue],[F]:[diver,yeti],[B]:['Infernal',bad],
+   [H]:i===11?['Demon','Balron']:['Balron','Orcus']
+  })[d];
+  return preferred.includes(n)?(gearFirst()?14:18):0;
+ }
+ function bossReport(n,i){
+  const d=goal.value,state=huntPlan.profileAt(i),boss=mons[area[2]],plan=endgame[d];
+  const {blade,count,wanted,resist,output,target,missing,ready}=checkBoss(state);
+  const colour=b=>b?'mint':'warn';
+  const link=d===A?keepLink:map(point(area[2]),'Boss group · ');
+  const list=huntPlan.camps(i).filter(t=>t.n!==area[2]);
+  const best=key=>list.reduce((a,b)=>b[key]>a[key]?b:a);
+  const xp=best('rate'),loot=best('value');
+  const line=t=>camp(t.n)+(t.busy?' (contested)':'');
+  const gap=pen(boss.lv,levels[i]);
+  const tags=resist.map(([e,v,t])=>tag(e+' '+v+' / '+t+'%',colour(v>=t))).join('')+tag(area[0]+' '+count+' / '+wanted,colour(count>=wanted));
+  const bench=state.weapon?state.weapon[0]+' · '+output.toFixed(1)+' DPS':'Select your equipped blade';
+  const needs=plan[1].flatMap(k=>pack(k)).filter((k,j,a)=>a.indexOf(k)===j);
+  const perkSource=needs.filter(k=>mons[k].perks.includes(area[0])).join(', ');
+  const bladeSource=needs.filter(k=>Math.abs(mons[k].lv-w(blade)[2])<=5).join(', ');
+  const goals=[output<target-.01&&bladeSource?blade+' · '+bladeSource:'',
+   count<wanted&&perkSource?area[0]+' · '+perkSource:'',
+   ...resist.filter(([,v,t])=>v<t).map(([e,v,t])=>e+' · +'+(t-v)+'% needed')].filter(Boolean);
+  const missingGear=missing.length?'<p>Unrecorded slots · '+missing.join(', ')+'</p>':'';
+  const detail=list.map(t=>'<div class="alt"><b>'+line(t)+'</b><p>'+Math.round(t.rate/xp.rate*100)+'% of best pace · '+Math.ceil(t.seconds)+'s travel</p><small>'+(t.loot.slice(0,3).map(x=>x.name+' from '+x.yes.join(', ')).join(' · ')||'No tracked upgrades')+'</small></div>').join('');
+  return '<div class="pad"><div class="cap">Boss check · level '+levels[i]+' loadout</div><h3>'+area[2]+'</h3><b class="'+colour(ready)+'">'+(ready?'Meets the suggested targets':'Preparation remaining')+'</b><div class="tagrow">'+tags+'</div>'+
+   '<p class="'+colour(output>=target-.01)+'">'+bench+'<br>Benchmark · '+blade+' or equivalent · '+target.toFixed(1)+' DPS</p>'+missingGear+
+   '<small>Element-adjusted base DPS before perks, stats and level penalty. Targets are planning estimates. Check sustain and group damage separately.</small>'+
+   (goals.length?'<p>'+goals.join('<br>')+'</p>':'')+
+   (ready?'<p>'+link+'<br>'+(d===A?'Keep entrance. Interior groups are unverified.':d===H?'Check Main Hell and Lava sustain before the Isle.':'Boss group available in the camp list.')+'</p>':'')+
+   '<p>'+(ready?plan[4]:plan[i===11?2:3])+'</p><p class="gold">XP · '+line(xp)+'<br>Gear · '+(loot.value?line(loot):'No tracked upgrades')+'</p>'+
+   '<button class="mini" data-edit-stage="'+i+'">Review gear at '+levels[i]+'</button></div>'+
+   '<details><summary>Boss encounter and upgrades</summary><div class="pad">'+link+'<p>Level '+boss.lv+' · '+boss.hp.toLocaleString('en')+' HP · '+boss.type+' · '+boss.atk+' damage · '+boss.perks.join(' / ')+'</p><p>'+Math.round(gap*100)+'% less dealt and '+Math.round(gap*100)+'% more taken through level 70. '+(state.weapon?(output*(1-gap)*state.power(boss)).toFixed(1)+' attack DPS with tracked damage perks before character stats.':'')+'</p><small>'+(d===A?'Entrance only. The map has no verified Keep spawn group, so interior XP is unranked.':pack(area[2]).map(k=>k+' ('+mons[k].atk+')').join(' · '))+'</small>'+(ready?'':'<p>'+plan[4]+'</p>')+'</div></details>'+
+   '<details><summary>Compare preparation camps</summary><div class="pad">'+detail+'<small>Relative estimates assume one kill of each mapped type. The final boss group is excluded from the preparation comparison.</small></div></details>';
+ }
  function order(i){
-  const dest=goal.value,held=huntPlan.weapon(i)?.[0];
-  if(middle(i))return midCamps(i,dest);
-  if(late(i))return lateCamps(i,dest);
-  const list=lines[dest][i-5];
-  let first=gearFirst()?fast[dest][i-5]:list[0];
-  const options=[first,...list];
-  if(i>=8&&[H,B].includes(dest))options.push('Lich',red,devil);
-  if(i>=9&&[K,T].includes(dest))options.push(black,'Infernal');
-  if(i>=10&&dest===F)options.push('Demon','Infernal');
-  if(i>=10&&[T,K].includes(dest)&&held===shiv)first=dest===K?i===12?'Banished Warden':guard:'Hydra';
-  return [...new Set([first,...options])];
+  if(end(i))return endCamps(i);
+  return middle(i)?midCamps(i,goal.value):lateCamps(i,goal.value);
  }
  const legs='Leggings of Rage',wall='Wall of Darkness',robe="Rune Lord's Robe",absorb='Magic Absorber',protect='Corrosion Protector',blackChest='Black Dragon Armor',rage='Gauntlets of Rage';
  const sl='Beastslayer',con='Consecration',ven='Venomshock',bane='Demonsbane',iceHit='Iceshatter',hz='Hazmat',net='Nether Shield';
  // In the editor's slot order. Applied perks are tier II, separate from innates.
  const kits={
   [A]:[[shadow,'Helmet of Rage',blackChest,'Black Dragon Gauntlets',legs,wall,protect],[sl,net,'Antacid',sl,net,net],'Finish Nether Shield inside the Keep. With +2 racial, three tier II rolls cap dark and leave two Beastslayer slots. Two tier III Nether Shield rolls also cap dark, freeing Wall of Darkness for a third Beastslayer. Two tier II rolls alone give 56% dark.'],
-  [N]:[[holy,'Black Dragon Helmet',blackChest,rage,legs,wall,protect],[con,hz,'Antacid',con,hz,hz],'This surface set prioritises acid. At +2 racial, three Hazmat II rolls give 42% disease. Keep Hazmat for disease packs. Swap Wall for Black Dragon Shield to add innate Consecration for Anubis, at the expense of disease protection.'],
+  [N]:[[holy,'Black Dragon Helmet',blackChest,rage,legs,wall,protect],[con,hz,'Antacid',con,hz,hz],'This surface set prioritises acid. At +2 racial, three Hazmat II rolls give 42% disease. Keep Hazmat for disease packs. For 60% in both at +2 racial, swap to Rune Lord’s Robe, Black Dragon Gauntlets and Black Dragon Leggings. Keep the same perk layout with one Hazmat III and two II rolls. This gives up innate Vampirism and Destruction.'],
   [T]:[[fury,'Dragon Scale Helmet','Dragon Scale Platemail','Dragon Scale Gauntlets',legs,'Dragon Scale Shield',scholar],['',ven,ven,ven,'',''],'The chest and shield already supply Antitoxin. Keep Venomshock on armour through the Corrosion Shiv upgrade. Scholar’s Knowledge is the XP choice. Switch to recovery for boss farming.'],
   [H]:[[grips,'Red Dragon Scale Helm',robe,'Red Dragon Scale Gloves',legs,'Rune Shield',absorb],[bane,'Demon Blood',hz,bane,hz,hz],'One set covers both destinations. If replacing Grips soon, delay its scroll. Iceburst replaces Magic Absorber, so recheck both caps before converting another blade.'],
   [F]:[[fury,'Frost Helmet','Magic Crystal Armor','Frost Gauntlets',legs,'Frost Shield',absorb],[iceHit,'','','Frozen Heart','',iceHit],'Frost Shield supplies one innate Iceshatter. Keep the second on the shield and the third on your long-term weapon. Recheck cold after any trinket swap.'],
@@ -251,6 +332,7 @@ const bladePlan=(()=>{
  function sort(ws,as,n,i){
   const d=goal.value,held=i<3?openingPlan.weapon(i):huntPlan.weapon(i),boss=mons[area[2]];
   const value=t=>{
+   if(end(i))return endWeight(t,huntPlan.profileAt(i))*100+dps(t)/100;
    if(late(i))return lateGain(t,huntPlan.profileAt(i))*100+dps(t)/100;
    const weighted=dps(t)*mult(boss,t[4]);
    const early=i<=2&&t[0]===poison?25:i<=4&&[acid,fire].includes(t[0])?14:0;
@@ -288,7 +370,7 @@ const bladePlan=(()=>{
   const m=pack(n);
   const perkNames=[...new Set(m.flatMap(t=>mons[t].perks))].filter(p=>[area[0],'Executioner','Vampirism','Toxic Shell','Garrote','Lethal Toxins','Knowledge','Beastslayer','Consecration','Venomshock','Antacid','Nether Shield','Hazmat','Antitoxin','Lightning Field','Demon Blood','Frozen Heart','Iceshatter','Demonsbane'].includes(p));
   const specials=Object.entries(runeSources).filter(([,who])=>m.some(t=>who.includes(t)));
-  const local=(middle(i)||late(i))?({Minion:'Both demons favour cold. Only Minions reach Cold Iron Knife and Demon Blood.',Cinderdrake:'Cold gains 30% throughout. Cinderdrakes reach Energized Power Hilt. Phoenix reaches Cold Iron Knife.',Hellfiend:'Infernal reaches Grips of Winter and Rune Shield. Hellfiends and Horned Devils supply Demon Blood.', 'Ice Golem':'Bank Ice Crystals and Frozen Heart. Ice Dragons reach Energized Power Hilt.', 'Frost Giant':'Collect Frozen Heart and crystal leggings. Switch to Ice Dragons for Demonsbane.', 'Risen Frost':'Risen Frost supplies Frozen Heart. Ice Devils reach Dagger of Rage and Venomblade.',Yeti:'Fire gains 30% on this mix. Collect Ice Crystals for Frostgrave and keep a cold blade for Hell or Badlands.',Nightmare:'Cold gains 30%. Fire loses 30%.',Dretch:'The fire and acid mix favours cold over fire.',Centaur:'Poison and disease gain 25% on both types.',Golem:'Cold gains 15% on giants. Bank Executioner for humanoids and giants.','Orc Wizard':'Poison and disease gain 25% across the camp. Wizards also supply Knowledge.'})[n]:null;
+  const local=(middle(i)||late(i)||end(i))?({Minion:'Both demons favour cold. Only Minions reach Cold Iron Knife and Demon Blood.',Cinderdrake:'Cold gains 30% throughout. Cinderdrakes reach Energized Power Hilt. Phoenix reaches Cold Iron Knife.',Hellfiend:'Infernal reaches Grips of Winter and Rune Shield. Hellfiends and Horned Devils supply Demon Blood.', 'Ice Golem':'Bank Ice Crystals and Frozen Heart. Ice Dragons reach Energized Power Hilt.', 'Frost Giant':'Collect Frozen Heart and crystal leggings. Switch to Ice Dragons for Demonsbane.', 'Risen Frost':'Risen Frost supplies Frozen Heart. Ice Devils reach Dagger of Rage and Venomblade.',Yeti:'Fire gains 30% on this mix. Collect Ice Crystals for Frostgrave and keep a cold blade for Hell or Badlands.',Nightmare:'Cold gains 30%. Fire loses 30%.',Dretch:'The fire and acid mix favours cold over fire.',Centaur:'Poison and disease gain 25% on both types.',Golem:'Cold gains 15% on giants. Bank Executioner for humanoids and giants.','Orc Wizard':'Poison and disease gain 25% across the camp. Wizards also supply Knowledge.'})[n]:null;
   return '<p>'+(local||advice[n]||fallback)+'</p>'+perkNames.map(p=>'<div class="sub"><b>'+p+' tatters</b> · '+m.filter(t=>mons[t].perks.includes(p)).join(', ')+'</div>').join('')+specials.map(([item,who])=>'<div class="sub"><b>'+item+'</b> · '+m.filter(t=>who.includes(t)).join(', ')+'</div>').join('');
  }
  function midReport(n,i){
@@ -361,7 +443,7 @@ const bladePlan=(()=>{
   const equipped=i<3?openingPlan.weapon(i):huntPlan.weapon(i);
   const options=[...new Set([equipped?.[0],...candidates].filter(Boolean))].map(w).filter(Boolean);
   const hits=options.map(t=>[t,model20(n,t,levels[i]).output]).sort((a,b)=>b[1]-a[1]);
-  return (middle(i)?midReport(n,i):late(i)?lateReport(n,i):'')+'<details><summary>Compare Small Blades at this camp</summary><div class="pad">'+hits.map(([t,r])=>'<div class="member"><b>'+t[0]+(equipped?.[0]===t[0]?' · selected':'')+'</b><small>'+r.toFixed(1)+' DPS · '+(t[4]||'Physical')+' · Skill '+t[3]+'</small></div>').join('')+'<small>One kill of each mapped type at level '+levels[i]+'. Native element and level penalty only. These are weapons to bring, including future upgrades.</small></div></details>';
+  return (middle(i)?midReport(n,i):late(i)?lateReport(n,i):end(i)?bossReport(n,i):'')+'<details><summary>Compare Small Blades at this camp</summary><div class="pad">'+hits.map(([t,r])=>'<div class="member"><b>'+t[0]+(equipped?.[0]===t[0]?' · selected':'')+'</b><small>'+r.toFixed(1)+' DPS · '+(t[4]||'Physical')+' · Skill '+t[3]+'</small></div>').join('')+'<small>One kill of each mapped type at level '+levels[i]+'. Native element and level penalty only. These are weapons to bring, including future upgrades.</small></div></details>';
  }
  function stepKit(i){
   if(i<3)return '';
@@ -375,5 +457,5 @@ const bladePlan=(()=>{
  function firstUpgrade(name){
   return [poison,fire,acid,disease,cold,'Royal Dagger','Magic Crystal Dagger','Magic Crystal Knife'].includes(name);
  }
- return {late,estimate,lateGain,kitWeight,routeWeight,middle,upgrade,earlyText,site,order,extend,prep,finish,sort,opportunities,guide,compare,stepKit,brief:()=>briefs[goal.value],targets:()=>tracks[goal.value].map(w),firstUpgrade};
+ return {end,endGuide,endWeight,checkBoss,late,estimate,lateGain,kitWeight,routeWeight,middle,upgrade,earlyText,site,order,extend,prep,finish,sort,opportunities,guide,compare,stepKit,brief:()=>briefs[goal.value],targets:()=>tracks[goal.value].map(w),firstUpgrade};
 })();
