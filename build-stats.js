@@ -60,6 +60,8 @@ function calculate(b){
  const regen=Math.floor(con/3)+5*k('Regeneration')+bonus('Rejuvenation',[10,15,20])+Math.floor(b.level/25)*bonus('Rejuvenation',[2,3,4]);
  ac+=2*k('Fortification')+bonus('Impenetrable',[4,5,6])+bonus('Spartan',[5,7,10]);
  hit+=5*k('Relentless')+bonus('Hawkeye',[8,10,12]);
+ // Crit chance uses trained DEX. Damage reduction includes race and equipment.
+ const dexReduction=100*dex/(800+dex);
  const crit=b.dex/2.5+5*k('Precision')+bonus('Hawkeye',[3,4,5])+bonus('Overpower',[3,4,5]);
  const critMult=1.35+.1*k('Brutality')+bonus('Overpower',[3,4,5])/100;
  const bleed=b.str>=100?str/10+5*k('Hemorrhaging')+bonus('Garrote',[4,5,6]):0;
@@ -101,7 +103,7 @@ function calculate(b){
   Epidemic:bonus('Epidemic',[3,4,5])
  };
  const remaining=10+2*(b.level-1)-(b.str+b.dex+b.con-15);
- return {trainedSkill:b.skill,racialSkill,effectiveSkill,averageHit,tickBonus,str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,handled,warnings,incoming};
+ return {trainedDex:b.dex,dexReduction,trainedSkill:b.skill,racialSkill,effectiveSkill,averageHit,tickBonus,str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,handled,warnings,incoming};
 }
 // Status damage is conditional on one successful application. A refresh replaces
 // the timer, so full-duration damage must not be multiplied by attacks per second.
@@ -146,14 +148,14 @@ function renderStats(target,s){
  const fmt=n=>Math.round(n*100)/100;
  const grid=entries=>'<div class="stats">'+entries.map(([key,v])=>'<div><small>'+key+'</small><b>'+(typeof v==='number'?fmt(v):v)+'</b></div>').join('')+'</div>';
  const rate=proc=>proc.chance===null?'Unknown':proc.chance+'%';
- target.innerHTML='<p class="mint">Weapon skill · '+s.trainedSkill+' trained + '+s.racialSkill+' racial = <b>'+s.effectiveSkill+' effective</b></p>'+grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con],['Max HP',s.hp],['Armour',s.ac],['HP / tick',s.regen],['Weapon DPS',s.dps],['Melee',fmt(s.melee)+'×'],['Est. DPS',s.output],['Crit chance',fmt(s.crit)+'%'],['Crit damage',fmt(s.critMult)+'×'],['To hit',s.hit],['Bleed chance',fmt(s.bleed)+'%'],['Poison chance',rate(s.poison)],['Disease chance',rate(s.disease)]])+
+ target.innerHTML='<p class="mint">Weapon skill · '+s.trainedSkill+' trained + '+s.racialSkill+' racial = <b>'+s.effectiveSkill+' effective</b></p>'+grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con],['Max HP',s.hp],['Armour',s.ac],['HP / tick',s.regen],['Damage reduction',fmt(s.dexReduction)+'%'],['PvP leech',s.life+'%'],['Weight',s.weight+'/'+s.capacity],['Weapon DPS',s.dps],['Melee',fmt(s.melee)+'×'],['Est. DPS',s.output],['Crit chance',fmt(s.crit)+'%'],['Crit damage',fmt(s.critMult)+'×'],['To hit',s.hit],['Bleed chance',fmt(s.bleed)+'%'],['Poison chance',rate(s.poison)],['Disease chance',rate(s.disease)]])+
  '<div class="stats">'+['Bleed','Poison','Disease'].map(name=>'<div><small>'+name+' / tick</small><b data-effect="'+name+'"></b></div>').join('')+'</div>'+
  '<small data-amount></small><details data-ticks><summary>Status damage breakdown</summary>'+
  '<select aria-label="Triggering hit"><option value="normal">Average non-critical hit</option><option value="crit">Average critical hit</option><option value="manual">Enter observed PvP hit</option></select>'+
  '<label>Hit damage<input type="number" min="0" step="any" placeholder="Use average hit"></label><div data-math></div>'+
  '<small>Estimates per successful application. Totals assume no cure or refresh. Repeat hits refresh the timer without stacking. Weapon mastery affects the hit. Matching elemental bonuses are included in the estimated hit and added to the tick rate. Venomous, Infectious and Hemorrhaging affect chance only. Use an observed hit for enemy mitigation.</small></details>'+
  '<details><summary>Status chances per hit</summary><p>Poison · '+s.poison.detail+'</p><p>Disease · '+s.disease.detail+'</p><small>Before enemy prevention. Converted elements without a confirmed base chance show only known bonuses.</small></details>'+
- '<p>PvP leech '+s.life+'% · Weight '+s.weight+'/'+s.capacity+'</p>'+
+ '<details><summary>Dexterity breakdown</summary><p>Crit chance · '+s.trainedDex+' trained DEX gives '+fmt(s.trainedDex/2.5)+'%'+(s.crit>s.trainedDex/2.5?' + '+fmt(s.crit-s.trainedDex/2.5)+'% from perks and mastery':'')+'.</p><p>Damage reduction · '+s.trainedDex+' trained + '+(s.dex-s.trainedDex)+' bonus = '+s.dex+' total DEX. This reduces 1,000 incoming damage to '+fmt(1000-10*s.dexReduction)+' before other mitigation.</p></details>'+
  '<p>'+(s.element||'No weapon')+' · Before crits and target mitigation</p>'+
  '<h3>Resistances</h3><div class="resists">'+s.res.map((v,i)=>'<div><span>'+pvp.elements[i]+'<b>'+fmt(v)+'%</b></span><div class="track"><div style="width:'+v/60*100+'%"></div></div></div>').join('')+'</div>'+
  '<p>Prevention · Poison '+s.prevent[0]+'% · Disease '+s.prevent[1]+'%</p>'+

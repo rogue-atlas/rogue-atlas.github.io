@@ -64,6 +64,11 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   const s=await page.evaluate(()=>calculate(build));
   assert.equal(s.str,112);assert.equal(s.dex,88);assert.equal(s.con,43);
   assert.equal(s.hp,2174);assert.equal(s.crit,39);assert.equal(s.life,8);
+  assert.equal(s.dexReduction,8800/888);
+  const elf=await page.evaluate(()=>calculate({...build,race:'Elf'}));
+  assert.equal(elf.dex,98);
+  assert.equal(elf.crit,s.crit);
+  assert.equal(elf.dexReduction,9800/898);
   assert.equal(s.hit,5);assert.equal(s.res[0],4);
   assert.ok(Math.abs(s.bleed-11.2)<.001);
   await page.selectOption(field(0,'mastery'),'4');
@@ -109,6 +114,8 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   assert.equal(await page.textContent('[data-effect=Disease]'),'—');
   assert.match(await page.textContent('[data-math]'),/370 damage over 20s/);
   assert.match(await page.textContent('#stats'),/110 trained \+ 10 racial = 120 effective/);
+  assert.match(await page.textContent('#stats'),/Damage reduction14\.71%/);
+  assert.match(await page.textContent('#stats'),/Crit chance42\.2%/);
   const desc=await page.textContent('#summary');
   assert.ok(desc.includes('Toxic Shell'));
   const detail=page.url();
