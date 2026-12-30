@@ -11,7 +11,7 @@ const pvp=(()=>{
   const code=(slot==='Weapon'?'w':'a')+id,meta=pvpData.items[code],stats=buildData.stats[code];
   if(meta&&stats&&slots.includes(slot))items.set(code,{code,item,name,slot,req,family,innate,stats,meta});
  }
- const blank=()=>({name:'',race:'Komodan',level:100,skill:100,str:5,dex:5,con:5,gear:slots.map(()=>null)});
+ const blank=()=>({name:'',description:'',race:'Komodan',level:100,skill:100,str:5,dex:5,con:5,gear:slots.map(()=>null)});
  const number=(x,min,max)=>Math.min(max,Math.max(min,Math.trunc(Number(x)||0)));
  function normalize(i,x){
   const a=items.get(x?.code);
@@ -30,6 +30,7 @@ const pvp=(()=>{
    if(!Array.isArray(b.gear)||b.gear.length!==7)return null;
    const out=blank();
    out.name=typeof b.name==='string'?b.name.slice(0,64):'';
+   out.description=typeof b.description==='string'?b.description.slice(0,1000):'';
    out.race=typeof b.race==='string'&&Object.hasOwn(races,b.race)?b.race:'No race';
    for(const k of ['level','skill','str','dex','con'])out[k]=number(b[k],k==='level'?1:k==='skill'?0:5,200);
    out.gear=b.gear.map((x,i)=>normalize(i,x));

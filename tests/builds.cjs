@@ -19,6 +19,8 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   });
   const field=(i,k)=>'#slot'+i+' [data-k="'+k+'"]';
   await page.fill('#name','Test & check');
+  await page.fill('#description','Poison & bleed\n<test> description');
+  assert.equal(await page.evaluate(()=>build.description),'Poison & bleed\n<test> description');
   await page.fill('#character [data-k=str]','100');
   await page.fill('#character [data-k=dex]','85');
   await page.fill('#character [data-k=con]','38');
@@ -63,6 +65,31 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   assert.ok(await page.locator('#buildStops').innerText());
   await page.click('#libraryLink');await page.waitForSelector('#slot0');
   assert.equal(await page.evaluate(()=>pvp.encode(build)),snapshot);
+  assert.equal(await page.inputValue('#description'),'Poison & bleed\n<test> description');
+  await page.goto(new URL('library.html',url).href);
+  await page.click('.feature');await page.waitForSelector('#edit');
+  assert.equal(await page.locator('.piece').count(),7);
+  const desc=await page.textContent('#summary');
+  assert.ok(desc.includes('Toxic Shell'));
+  const detail=page.url();
+  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await page.click('#edit');await page.waitForSelector('#slot0');
+  assert.equal(await page.inputValue('#description'),desc);
+  assert.equal(await page.inputValue('#name'),'VenomBleeder');
+  assert.deepEqual(await page.evaluate(()=>build.gear.map(x=>x.code)),['w842','a238','a41','a828','a625','a447','a1033']);
+  await page.fill('#description','Private copy');
+  await page.click('#save');
+  for(const mode of ['gear','xp']){
+   await page.goto(detail);
+   assert.equal(await page.textContent('#summary'),desc);
+   await page.selectOption('#priority',mode);
+   await page.click('#plan');await page.waitForSelector('#buildItems .buildItem');
+   assert.equal(await page.inputValue('#priorityMode'),mode);
+   assert.equal(await page.inputValue('#goal'),'Toxicum');
+   assert.equal(await page.inputValue('#family'),'Polearm');
+   assert.equal(await page.locator('#buildItems .buildItem').count(),7);
+   assert.ok((await page.innerText('#buildStops')).includes('Garrote'));
+  }
   assert.deepEqual(errors,[]);
   console.log(count+' items checked. PvP stats, limits, saving, sharing and round trip passed.');
  }finally{await browser.close()}

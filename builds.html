@@ -3,14 +3,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PvP build planner · Rogue Atlas</title>
-<link rel="stylesheet" href="builds.css?v=1">
+<link rel="stylesheet" href="builds.css?v=2">
 <header><nav><a class="brand" href="index.html"><svg width="34" height="40" viewBox="0 0 40 46" fill="none" stroke="#ebc17d" stroke-width="1.7"><path d="M20 2 37 12V33L20 44 3 33V12ZM20 6 14 25 20 21 26 25ZM20 21V39M7 30 13 27 20 31 27 27 33 30"/></svg>Rogue Atlas</a>
 <a href="index.html">Route planner</a><a href="builds.html" aria-current="page">Builds</a></nav></header>
 <main>
 <div class="kicker">Project Rogue &nbsp; / &nbsp; Player vs player</div>
-<h1>PvP build planner</h1>
+<div class="title"><h1>PvP build planner</h1><a class="browse" href="library.html">Public builds →</a></div>
 <div class="toolbar"><label>Build name<input id="name" maxlength="64" placeholder="Untitled build"></label>
 <label>My builds<select id="saved"></select></label><button id="save" class="gold">Save build</button><button id="new">New</button><button id="share">Copy link</button></div>
+<label class="description">Build description<textarea id="description" rows="3" maxlength="1000" placeholder="What does this build do? Describe its strengths, trade-offs and key interactions."></textarea></label>
 <div id="notice" role="status">Builds are saved in this browser. Use a link to share a copy.</div>
 <input id="link" aria-label="Shareable build link" readonly hidden>
 <div class="layout">
@@ -34,5 +35,5 @@
 </details>
 <a class="jump" href="#preview">View stats ↓</a>
 </main>
-<script src="build-data.js?v=2"></script><script src="pvp-data.js?v=1"></script><script src="catalog.js?v=1"></script><script src="builds.js?v=1"></script>
+<script src="build-data.js?v=2"></script><script src="pvp-data.js?v=1"></script><script src="catalog.js?v=2"></script><script src="build-stats.js?v=1"></script><script src="builds.js?v=2"></script>
 </html>

@@ -279,7 +279,7 @@ function setCharacter(b){
  byId('codexHelp').hidden=!!b;byId('buildLink').hidden=!!b;
  byId('buildForm').querySelector('[type=submit]').hidden=!!b;
  byId('libraryLink').textContent=b?'Edit build':'Builds';
- byId('libraryLink').href='builds.html'+(b?pvp.encode(b):'');
+ byId('libraryLink').href=b?'builds.html'+pvp.encode(b):'library.html';
  if(!b&&location.hash.startsWith('#pvp1='))location.hash='';
 }
 const character=pvp.decode(location.hash);

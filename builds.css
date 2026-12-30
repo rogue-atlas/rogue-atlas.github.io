@@ -71,3 +71,19 @@ section{padding:14px}.stats{grid-template-columns:repeat(3,1fr)}
 .jump{font-size:12px;padding:7px 10px;bottom:6px}
 #slots{scroll-padding-bottom:50px}
 }
+.description{margin-top:14px}
+textarea{display:block;width:100%;resize:vertical;background:#0b151f;border:1px solid #344857;border-radius:7px;font:15px/1.5 "Segoe UI",sans-serif;color:#e4e9eb;margin-top:6px;padding:10px 12px}
+.browse,.feature span,.trained{color:var(--gold)}
+main>.title{flex-wrap:wrap;margin-bottom:20px}
+.feature,.intro{background:radial-gradient(ellipse at top right,#21473966,transparent 68%),#101e26}
+.feature{display:flex;align-items:center;justify-content:space-between;gap:18px;border:1px solid #35544e;border-left:4px solid var(--mint);border-radius:10px;padding:28px;margin:18px 0;font-weight:400}
+.feature:hover{border-color:var(--gold)}
+.feature h2{font-size:32px;margin-top:10px}
+.feature p,#summary{color:#d1dfe4;font-size:16px;margin:12px 0;white-space:pre-wrap}
+.feature span{white-space:nowrap;font-weight:600}
+.feature .kicker,.intro .kicker{color:var(--mint)}
+.trained{font-size:14px;margin-top:18px}
+.piece{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.piece h3{font-size:21px;margin:3px 0}
+#library #stats{margin-top:16px}
+@media(max-width:650px){.feature{padding:18px;align-items:start;flex-direction:column}#library nav{gap:8px}main>.title{gap:5px}}
