@@ -1,3 +1,9 @@
+// Codex weapons_data05.json, proc_chance for native Poison and Disease weapons.
+const statusRates={
+ w217:10,w224:15,w227:30,w233:20,w258:10,w262:10,w278:15,w279:15,
+ w280:15,w281:20,w425:10,w426:30,w432:20,w622:10,w623:10,w626:10,
+ w636:15,w638:20,w818:10,w824:15,w827:20,w832:20,w833:20,w842:30
+};
 function calculate(b){
  const race=pvp.races[b.race],warnings=[],perks=new Map(),keys=new Set(),handled=new Set();
  function add(name,tier){
@@ -60,15 +66,36 @@ function calculate(b){
  const incoming=bonus('Berserker',[3,4,5]);
  const capacity=150+3*str+bonus('Bolstered Strength',[25,50,75]);
  if(weight>capacity)warnings.push('Equipment exceeds carrying capacity.');
- if(k('Venomous')&&element!=='Poison'&&!perks.has('Envenomation'))warnings.push('Venomous needs a poison source.');
- if(k('Infectious')&&element!=='Disease'&&!perks.has('Lycan'))warnings.push('Infectious needs a disease source.');
+ const weapon=pvp.items.get(b.gear[0]?.code);
+ function status(type,enabler,boost,key){
+  const enabled=perks.has(enabler);
+  const variable=element==='Variable';
+  if(!weapon||(!enabled&&element!==type&&!variable)){
+   if(k(key))warnings.push(key+' needs a '+type.toLowerCase()+' source.');
+   return {chance:0,detail:weapon?'No active source':'No weapon equipped'};
+  }
+  // An element override has no documented base rate on an off-element weapon.
+  const native=element===type&&weapon.stats[11]===type;
+  const base=native?statusRates[weapon.code]:0;
+  const parts=[[enabler,bonus(enabler,[5,10,15])],[boost,bonus(boost,[4,6,8])],[key,5*k(key)]];
+  const extra=parts.reduce((sum,[,v])=>sum+v,0);
+  const unknown=variable||(element===type&&!native)||base===undefined;
+  const detail=[variable?'Variable element':unknown?'Unverified base chance':base?weapon.name+' '+base+'%':'',
+   ...parts.filter(([,v])=>v).map(([name,v])=>name+' +'+v+'%')].filter(Boolean).join(' · ');
+  return {chance:unknown?null:Math.min(100,base+extra),detail};
+ }
+ const poison=status('Poison','Envenomation','Lethal Toxins','Venomous');
+ const disease=status('Disease','Lycan','Epidemic','Infectious');
  const remaining=10+2*(b.level-1)-(b.str+b.dex+b.con-15);
- return {str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,res,prevent,weight,capacity,remaining,raceTier,perks,keys,handled,warnings,incoming};
+ return {str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,handled,warnings,incoming};
 }
 function renderStats(target,s){
  const fmt=n=>Math.round(n*100)/100;
  const grid=entries=>'<div class="stats">'+entries.map(([key,v])=>'<div><small>'+key+'</small><b>'+(typeof v==='number'?fmt(v):v)+'</b></div>').join('')+'</div>';
- target.innerHTML=grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con],['Max HP',s.hp],['Armour',s.ac],['HP / tick',s.regen],['Weapon DPS',s.dps],['Melee',fmt(s.melee)+'×'],['Est. DPS',s.output],['Crit chance',fmt(s.crit)+'%'],['Crit damage',fmt(s.critMult)+'×'],['To hit',s.hit],['PvP leech',s.life+'%'],['Bleed',fmt(s.bleed)+'%'],['Weight',s.weight+'/'+s.capacity]])+
+ const rate=proc=>proc.chance===null?'Unknown':proc.chance+'%';
+ target.innerHTML=grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con],['Max HP',s.hp],['Armour',s.ac],['HP / tick',s.regen],['Weapon DPS',s.dps],['Melee',fmt(s.melee)+'×'],['Est. DPS',s.output],['Crit chance',fmt(s.crit)+'%'],['Crit damage',fmt(s.critMult)+'×'],['To hit',s.hit],['Bleed chance',fmt(s.bleed)+'%'],['Poison chance',rate(s.poison)],['Disease chance',rate(s.disease)]])+
+ '<details><summary>Status chances per hit</summary><p>Poison · '+s.poison.detail+'</p><p>Disease · '+s.disease.detail+'</p><small>Before enemy prevention. Converted elements without a confirmed base chance show only known bonuses.</small></details>'+
+ '<p>PvP leech '+s.life+'% · Weight '+s.weight+'/'+s.capacity+'</p>'+
  '<p>'+(s.element||'No weapon')+' · Before crits and target mitigation</p>'+
  '<h3>Resistances</h3><div class="resists">'+s.res.map((v,i)=>'<div><span>'+pvp.elements[i]+'<b>'+fmt(v)+'%</b></span><div class="track"><div style="width:'+v/60*100+'%"></div></div></div>').join('')+'</div>'+
  '<p>Prevention · Poison '+s.prevent[0]+'% · Disease '+s.prevent[1]+'%</p>'+

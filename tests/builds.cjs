@@ -18,6 +18,24 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
    return pvp.items.size;
   });
   const field=(i,k)=>'#slot'+i+' [data-k="'+k+'"]';
+  const rates=await page.evaluate(()=>{
+   function check(code,key,perk,trinket){
+    const b=pvp.blank();
+    b.gear[0]=pvp.normalize(0,{code,rarity:2,mastery:5,key,perk,tier:2});
+    b.gear[6]=pvp.normalize(6,{code:trinket});
+    const s=calculate(b);
+    return [s.poison.chance,s.disease.chance];
+   }
+   return [
+    check('w847','Venomous','Lethal Toxins'),
+    check('w638','Infectious','Epidemic'),
+    check('w842','Venomous','Lethal Toxins','a1000'),
+    check('w842','Infectious','Epidemic'),
+    check('w847','Venomous','Lethal Toxins','a1026'),
+    check('w847','Infectious','Epidemic','a1027')
+   ];
+  });
+  assert.deepEqual(rates,[[0,0],[0,35],[0,0],[30,0],[16,0],[0,null]]);
   await page.fill('#name','Test & check');
   await page.fill('#description','Poison & bleed\n<test> description');
   assert.equal(await page.evaluate(()=>build.description),'Poison & bleed\n<test> description');
@@ -69,6 +87,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   await page.goto(new URL('library.html',url).href);
   await page.click('.feature');await page.waitForSelector('#edit');
   assert.equal(await page.locator('.piece').count(),7);
+  assert.match(await page.textContent('#stats'),/Poison chance53%/);
   const desc=await page.textContent('#summary');
   assert.ok(desc.includes('Toxic Shell'));
   const detail=page.url();
@@ -76,6 +95,10 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   await page.click('#edit');await page.waitForSelector('#slot0');
   assert.equal(await page.inputValue('#description'),desc);
   assert.equal(await page.inputValue('#name'),'VenomBleeder');
+  assert.equal(await page.evaluate(()=>calculate(build).poison.chance),53);
+  assert.equal(await page.evaluate(()=>calculate(build).disease.chance),0);
+  assert.match(await page.textContent('#stats'),/Poison chance53%/);
+  assert.match(await page.textContent('#stats'),/Disease chance0%/);
   assert.deepEqual(await page.evaluate(()=>build.gear.map(x=>x.code)),['w842','a238','a41','a828','a625','a447','a1033']);
   await page.fill('#description','Private copy');
   await page.click('#save');
