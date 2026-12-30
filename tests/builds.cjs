@@ -9,6 +9,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);
   async function checkPanel(){
+   assert.doesNotMatch(await page.textContent('#stats'),/Dexterity breakdown|Excluded from totals/i);
    const headings=await page.locator('#stats .statGroup h3').allTextContents();
    assert.deepEqual(headings.slice(0,4),['Attributes','Defence','Offense','Ailments']);
    assert.match(headings[4],/^Active perks/);

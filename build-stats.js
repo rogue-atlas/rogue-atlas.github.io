@@ -10,7 +10,7 @@ const raceSkills={
  Elf:{Polearm:5},Orc:{Blunt:5},Gnoll:{Sword:5},'Dark Elf':{Dagger:5}
 };
 function calculate(b){
- const race=pvp.races[b.race],warnings=[],perks=new Map(),keys=new Set(),handled=new Set();
+ const race=pvp.races[b.race],warnings=[],perks=new Map(),keys=new Set();
  function add(name,tier){
   if(!name)return;
   const copies=perks.get(name)||[];
@@ -18,7 +18,6 @@ function calculate(b){
   if(copies.length===4)warnings.push(name+' only applies three times.');
  }
  function bonus(name,values){
-  handled.add(name);
   return (perks.get(name)||[]).slice(0,3).reduce((s,t)=>s+values[t-1],0);
  }
  const raceTier=b.level>=100?3:b.level>=71?2:1;
@@ -103,7 +102,7 @@ function calculate(b){
   Epidemic:bonus('Epidemic',[3,4,5])
  };
  const remaining=10+2*(b.level-1)-(b.str+b.dex+b.con-15);
- return {trainedDex:b.dex,dexReduction,trainedSkill:b.skill,racialSkill,effectiveSkill,averageHit,tickBonus,str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,handled,warnings,incoming};
+ return {trainedDex:b.dex,dexReduction,trainedSkill:b.skill,racialSkill,effectiveSkill,averageHit,tickBonus,str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,warnings,incoming};
 }
 // Status damage is conditional on one successful application. A refresh replaces
 // the timer, so full-duration damage must not be multiplied by attacks per second.
@@ -150,12 +149,12 @@ function renderStats(target,s){
  const rate=proc=>proc.chance===null?'Unknown':proc.chance+'%';
  const block=(name,content)=>'<div class="statGroup"><h3>'+name+'</h3>'+content+'</div>';
  const perks=[...s.perks].map(([name,tiers])=>
-  '<li><span>'+name+(s.handled.has(name)?'':'<small>Excluded from totals</small>')+'</span><b>'+
+  '<li><span>'+name+'</span><b>'+
   tiers.slice(0,3).map(t=>['','I','II','III'][t]).join(' · ')+'</b></li>').join('');
  target.innerHTML=
  s.warnings.map(w=>'<p class="warn">'+w+'</p>').join('')+
  block('Attributes',
-  grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con]])+'<p>Weight · '+s.weight+' / '+s.capacity+'</p>'+ '<details><summary>Dexterity breakdown</summary><p>Crit chance · '+s.trainedDex+' trained DEX gives '+fmt(s.trainedDex/2.5)+'%'+(s.crit>s.trainedDex/2.5?' + '+fmt(s.crit-s.trainedDex/2.5)+'% from perks and mastery':'')+'.</p><p>Damage reduction · '+s.trainedDex+' trained + '+(s.dex-s.trainedDex)+' bonus = '+s.dex+' total DEX. This reduces 1,000 incoming damage to '+fmt(1000-10*s.dexReduction)+' before other mitigation.</p></details>')+
+  grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con]])+'<p>Weight · '+s.weight+' / '+s.capacity+'</p>')+
  block('Defence',
   grid([['Max HP',s.hp],['Armour',s.ac],['HP / tick',s.regen]])+'<p class="reduction">Damage reduction<b>'+fmt(s.dexReduction)+'%</b> from Dexterity</p>'+ '<h4>Resistances</h4><div class="resists">'+s.res.map((v,i)=>'<div><span>'+pvp.elements[i]+'<b>'+fmt(v)+'%</b></span><div class="track"><div style="width:'+v/60*100+'%"></div></div></div>').join('')+'</div>'+ '<p>Prevention · Poison '+s.prevent[0]+'% · Disease '+s.prevent[1]+'%</p>'+ (s.incoming?'<p class="warn">Berserker · +'+s.incoming+'% damage taken</p>':''))+
  block('Offense',
