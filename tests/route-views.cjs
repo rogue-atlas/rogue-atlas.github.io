@@ -35,7 +35,14 @@ const path = require('node:path');
           const preferred = routeDrops(n, i).targets.find(w => loot.some(t => t.name === w[0]));
           if (preferred) check(stage.querySelector('.quickLoot').textContent.includes(preferred[0]), n + ' missing ' + preferred[0]);
         }
-        if (axes()) {
+        if (blunts()) {
+            check(levels.length===13&&$('prep').textContent.includes('Blunt Weapons'),'missing blunt stages');
+            check(!/Dagger|Trident|Small Blades|Demon Claws|Rune Sword|Nexus Reaver|undefined|Super Duper Blunt/.test($('route').textContent),'wrong blunt advice');
+            check(!weapons.some(t=>!t[2]||!Number.isFinite(dps(t))),'invalid blunt weapon');
+            check(sources('Glutton Slave',55).join()==='Glutton Shaman'&&!sources('Swashbuckler',55).length,'wrong cold weapon source');
+            check(sources('Black Dragon',85).join()==='Black Dragon','wrong Plaguebringer source');
+          }
+          if (axes()) {
           check(levels.length===13&&$('prep').textContent.includes('Axes'),'missing axe stages');
           check(!/Dagger|Corrosion Shiv|Polearms|Trident|Small Blades|Demon Claws|Grips of Winter|Rune Sword|Sword of Ages|undefined|Super Duper Axe/.test($('route').textContent),'wrong axe advice');
           check(!weapons.some(t=>t[2]===0||!Number.isFinite(dps(t))),'invalid axe');

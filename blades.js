@@ -1,7 +1,8 @@
 // Small Blades use the existing mixed spawn pins, with independent weapon paths.
 const swords=()=>family.value==='Sword';
 const axes=()=>family.value==='Axe';
-const blades=()=>family.value==='Dagger'||swords()||axes();
+const blunts=()=>family.value==='Blunt';
+const blades=()=>family.value==='Dagger'||swords()||axes()||blunts();
 function createBladePlan(spec){
  const title=spec?.title||'Small Blades';
  const A='Abyss Keep',N='Necropolis',H='Hell',B='Badlands',F='Frostgrave Ruins',T='Toxicum',K='Banished Knight Castle';
@@ -64,7 +65,7 @@ function createBladePlan(spec){
   if(i>=4||huntPlan.weapon(i)?.[3]>=50)options.push(giants,eye);
   if(i===4&&huntPlan.element(i)==='Fire')options.push('Yeti');
   if(spec&&i>=4&&huntPlan.element(i)==='Electric')options.push('Golem');
-  if(axes()&&i>=5&&huntPlan.element(i)==='Acid')options.push('Venomdrake','Sparkscale');
+  if((axes()||blunts())&&i>=5&&huntPlan.element(i)==='Acid')options.push('Venomdrake','Sparkscale');
   if(spec&&i>=5&&huntPlan.element(i)==='Cold')options.push('Cinderdrake','Minion');
   if(spec&&i>=5&&['Holy','Fire'].includes(huntPlan.element(i)))options.push('Blightscale');
   if(i>=5)options.push('Orc Wizard','Golem','Yeti',...lines[dest][i-5]);
@@ -122,8 +123,9 @@ function createBladePlan(spec){
   if(i>=9&&[H,B,F].includes(d))list.push(diver);
   if(i>=10&&[K,T].includes(d))list.push('Infernal');
   if(spec&&i>=9&&[F,N].includes(d))list.push('Infernal');
-  if(axes()&&i>=9&&[H,B].includes(d))list.push('Infernal','Demon');
-  if(axes()&&i>=10&&[A,F,T,K].includes(d))list.push('Infernal');
+  if((axes()||blunts())&&i>=9&&[H,B].includes(d))list.push('Infernal','Demon');
+  if(blunts()&&i>=9&&d===T)list.push(red);
+  if((axes()||blunts())&&i>=10&&[A,F,T,K].includes(d))list.push('Infernal');
   if(spec&&i>=9&&d===T)list.push('Hydra');
   if(spec&&i>=9&&d===K)list.push(guard);
   return [...new Set(list)];
@@ -199,10 +201,11 @@ function createBladePlan(spec){
   const wanted=kit[1].filter(p=>p===area[0]).length+kit[0].filter(n=>buildData.items.some(a=>a[1]===n&&a[6]?.startsWith(area[0]+' ('))).length;
   const resist=area[1].split(' / ').map(e=>[e,state.resist[el.indexOf(e)],d===N&&e==='Disease'?42:60]);
   const output=state.weapon?dps(state.weapon)*mult(boss,state.element):0;
-  const target=dps(w(blade))*mult(boss,w(blade)[4]);
+  const converted=blunts()&&d===B;
+  const target=dps(w(blade))*mult(boss,converted?'Cold':w(blade)[4]);
   const missing=slots.slice(1).filter((s,j)=>!state.items.some(a=>a.slot===(j===5?'Cosmetic':s)));
   const ready=!missing.length&&count>=wanted&&resist.every(([,v,t])=>v>=t)&&output>=target-.01;
-  return {blade,count,wanted,resist,output,target,missing,ready};
+  return {blade:converted?blade+' + Iceburst Amulet':blade,count,wanted,resist,output,target,missing,ready};
  }
  function endCamps(i){
   const d=goal.value,list=[...endgame[d][1]];
@@ -241,11 +244,11 @@ function createBladePlan(spec){
   const line=t=>camp(t.n)+(t.busy?' (contested)':'');
   const gap=pen(boss.lv,levels[i]);
   const tags=resist.map(([e,v,t])=>tag(e+' '+v+' / '+t+'%',colour(v>=t))).join('')+tag(area[0]+' '+count+' / '+wanted,colour(count>=wanted));
-  const bench=state.weapon?state.weapon[0]+' · '+output.toFixed(1)+' DPS':'Select your equipped blade';
+  const bench=state.weapon?state.weapon[0]+' · '+output.toFixed(1)+' DPS':'Select your equipped weapon';
   const needs=plan[1].flatMap(k=>pack(k)).filter((k,j,a)=>a.indexOf(k)===j);
   const perkSource=needs.filter(k=>mons[k].perks.includes(area[0])).join(', ');
-  const bladeSource=needs.filter(k=>Math.abs(mons[k].lv-w(blade)[2])<=5).join(', ');
-  const goals=[output<target-.01&&bladeSource?blade+' · '+bladeSource:'',
+  const bladeSource=needs.filter(k=>Math.abs(mons[k].lv-w(plan[0])[2])<=5).join(', ');
+  const goals=[output<target-.01&&bladeSource?plan[0]+' · '+bladeSource+(blunts()&&d===B?' · Iceburst from Ice Devil or Greater Yeti':''):'',
    count<wanted&&perkSource?area[0]+' · '+perkSource:'',
    ...resist.filter(([,v,t])=>v<t).map(([e,v,t])=>e+' · +'+(t-v)+'% needed')].filter(Boolean);
   const missingGear=missing.length?'<p>Unrecorded slots · '+missing.join(', ')+'</p>':'';
@@ -306,7 +309,7 @@ function createBladePlan(spec){
  }
  function finish(){
   const d=goal.value;
-  const extra=d===A?keepLink+' · Duskmaws and Voidmaws supply Nether Shield. Keep the dark blade for the Leviathan.':d===K?castleQuest():d===H?map(point('Orcus'),'Isle approach · ')+' → '+map(point('Hells Warden'),'Warden group · '):map(point(area[2]),'Boss mix · ');
+  const extra=d===A?keepLink+' · Duskmaws and Voidmaws supply Nether Shield. Use dark or disease against the Leviathan.':d===K?castleQuest():d===H?map(point('Orcus'),'Isle approach · ')+' → '+map(point('Hells Warden'),'Warden group · '):map(point(area[2]),'Boss mix · ');
   return '<div class="card pad"><div class="cap">'+title+' · final preparation</div><h2>'+area[2]+'</h2><p>'+extra+'</p><p>'+briefs[d]+'</p>'+outfit()+'<a href="#huntBox">Review equipped gear ↑</a></div>';
  }
  const advice={
@@ -352,6 +355,7 @@ function createBladePlan(spec){
    if(late(i))return lateGain(t,huntPlan.profileAt(i))*100+dps(t)/100;
    if(spec){
     if(i>=3)return spec.weight(t,huntPlan.profileAt(i))*100+dps(t)/100;
+    if(blunts())return dps(t)+(i===1&&t[0]==='Poison Morning Star'||i===2&&t[4]==='Poison'?10:0);
     if(axes())return dps(t)+(i===1&&t[0]==='Axe of the Four Winds'||i===2&&t[0]==='Water Axe'?12:0);
     return (i===1&&t[0]==='Poison Blade'||i===2&&t[0]==='Soulrender'?15:0)+dps(t);
    }
@@ -452,7 +456,9 @@ function createBladePlan(spec){
   const best=picks[0];
   const delta=(k,t)=>'<br>'+k+' · '+vs(mons[k]).toFixed(1)+' → '+vs(mons[k],t).toFixed(1)+' DPS';
   const swap=best&&[match,area[2]].find(k=>vs(mons[k],best)<vs(mons[k]));
-  const change=best?'<b>'+best[0]+'</b> · skill '+best[3]+' · '+sources(n,best[2]).join(', ')+delta(match,best)+delta(area[2],best)+(swap&&held?'<br>Keep '+held[0]+' for '+swap+'.':''):'No clear weapon upgrade here for '+match+' or '+area[2]+'. Prioritise missing gear and perks.';
+  const conversionHint=blunts()&&best&&!state.retained&&['Hammer of Darkness','Corpsemaker'].includes(best[0])&&[H,B,T,F].includes(d)?
+   '<br>With '+([H,B].includes(d)?'Iceburst Amulet':'Bottled Fire')+' · '+(dps(best)*mult(boss,[H,B].includes(d)?'Cold':'Fire')).toFixed(1)+' DPS against '+area[2]+'.':'';
+  const change=best?'<b>'+best[0]+'</b> · skill '+best[3]+' · '+sources(n,best[2]).join(', ')+delta(match,best)+delta(area[2],best)+conversionHint+(swap&&held?'<br>Keep '+held[0]+' for '+swap+'.':''):'No clear weapon upgrade here for '+match+' or '+area[2]+'. Prioritise missing gear and perks.';
   const clear=Math.max(...pack(n).map(k=>mons[k].lv))-20;
   const rows=list.map((t,j)=>{
    const blade=t.loot.find(x=>w(x.name)),kit=t.loot.find(x=>!w(x.name));
@@ -501,6 +507,7 @@ function weaponStageGuide(n,i,type,move){
   }).join('');
   return '<div class="pad"><b class="gold">When to move on</b><p>'+move(i)+'</p>'+(i===6?'<small>'+exits[goal.value][0]+'</small>':'')+'</div><details><summary>Compare camps · '+(huntPlan.weapon(i)?.[0]||'Estimated '+type)+'</summary><div class="pad">'+rows+'<small>One kill per mapped type. Damage includes element, level gap and equipped damage perks before stats.</small></div></details>';
  }
+const bluntPlan=createBladePlan(bluntData());
 const axePlan=createBladePlan(axeData());
 const swordPlan=createBladePlan(largeSwordData());
 let bladePlan=smallPlan;

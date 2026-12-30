@@ -15,7 +15,7 @@ const huntPlan=(()=>{
  const resistNames=['Demon Blood','Frozen Heart','Lightning Field','Antacid','Tourniquet','Hazmat',null,'Nether Shield'];
  const slayers={Beastslayer:['Beast','Animal'],Consecration:['Undead','Disease Beast'],Executioner:['Humanoid','Giant'],Demonsbane:['Demon','Fire Beast'],Iceshatter:['Ice Beast'],Venomshock:['Electric Beast','Poison Beast']};
  const elements={'Iceburst':'Cold','Flame Strike':'Fire','Shadowstrike':'Dark'};
- const known=[...Object.keys(slayers),...resistNames.filter(Boolean),'Knowledge','Magic Shield','Slayer','Berserker','Lethal Toxins','Antitoxin','Immunization','Juggernaut','Impenetrable','Alchemist','Toxic Shell','Lifesteal',...Object.keys(elements)];
+ const known=[...Object.keys(slayers),...resistNames.filter(Boolean),'Knowledge','Magic Shield','Slayer','Berserker','Lethal Toxins','Epidemic','Antitoxin','Immunization','Juggernaut','Impenetrable','Alchemist','Toxic Shell','Lifesteal',...Object.keys(elements)];
  const timeline=new Map(),blocked=new Set(),pins=new Map();
  let active=20,stats=[],byStage=[],imports=[],needs=[],pool=[],ready=false;
  const key=(slot,l)=>[slot==='Weapon'?family.value:'all',slot,l].join('|');
@@ -57,7 +57,7 @@ const huntPlan=(()=>{
   const retained=conversion&&items.some(item=>item.slot!=='Weapon'&&
    (item.perk?.startsWith(conversion+' (')||read(item.slot,level).perk===conversion))?elements[conversion]:null;
   const xp=amount('Knowledge',[10,12.5,15]);
-  const common=amount('Berserker',[6,8,10])+amount('Slayer',[5,7,9])+(element==='Poison'?amount('Lethal Toxins',[3,4,5]):0);
+  const common=amount('Berserker',[6,8,10])+amount('Slayer',[5,7,9])+(element==='Poison'?amount('Lethal Toxins',[3,4,5]):element==='Disease'?amount('Epidemic',[3,4,5]):0);
   function power(m){
    const type=Object.keys(slayers).find(k=>slayers[k].includes(m.type));
    return 1+(common+amount(type,[11,13,15]))/100;
@@ -215,7 +215,7 @@ const huntPlan=(()=>{
   return seconds+(underground(from)!==underground(to)?cfg.hop:0);
  }
  function prepare(){
-  pool=catalog.filter(x=>x.slot==='Weapon'?x.family===family.value&&x.w&&(!(axes()||swords())||equipment.get(x.name)===x&&(x.lv>0||x.name==='Rune Sword')):slotNames.includes(x.slot));
+  pool=catalog.filter(x=>x.slot==='Weapon'?x.family===family.value&&x.w&&(!(axes()||swords()||blunts())||equipment.get(x.name)===x&&(x.lv>0||x.name==='Rune Sword')):slotNames.includes(x.slot));
   stats=levels.map((l,i)=>i<3?null:profile(i));
   // Keep route-specific progression rules, maps and example gear in sync.
   for(let i=5;i<levels.length;i++){

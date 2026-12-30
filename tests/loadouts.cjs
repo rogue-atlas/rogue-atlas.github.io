@@ -17,7 +17,7 @@ polearms[5] = polearms[2];
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
-  for (const mode of ['xp','gear']) for (const familyName of ['Polearm','Dagger','Sword','Axe']) {
+  for (const mode of ['xp','gear']) for (const familyName of ['Polearm','Dagger','Sword','Axe','Blunt']) {
    await page.reload();
    const result=await page.evaluate(({mode,familyName,polearms})=>{
     family.value=familyName;
@@ -52,6 +52,15 @@ polearms[5] = polearms[2];
      check($('s'+stage).innerText.includes('Boss targets met'),'missing boss transition');
      check(!full.camp||rows[stage].includes(area[2]),'boss unavailable');
      check(document.body.scrollWidth<=innerWidth,'mobile overflow');
+     if(blunts()){
+      const expected=[137.5,116.5667,143,143,132,143,126.5][j];
+      check(Math.abs(full.output-expected)<.01,'blunt weapon or conversion');
+      if([2,3,4,5].includes(j)){
+       const native=equip([{name:'Magic Absorber',tier:2,perk:''}]);
+       check(huntPlan.profileAt(stage).element==='Dark','conversion persisted');
+       if(j===2)check(!native.ready&&native.output===88,'lost cold conversion should reset Hell readiness');
+      }
+     }
      if(axes()&&[2,5].includes(j)){
       check(full.count===3&&full.output===130,'cleaver or innate Demonsbane missing');
      }
@@ -66,7 +75,7 @@ polearms[5] = polearms[2];
       equip([{name:'Magic Absorber',tier:2,perk:''}]);
       check(huntPlan.profileAt(stage).element==='Electric','conversion persisted after trinket swap');
      }
-     const weak=equip([{name:axes()?'Bronze Axe':swords()?'Magic Long Sword':blades()?'Magic Dagger':'Bronze Spear',tier:2,perk:''}]);
+     const weak=equip([{name:blunts()?'Bronze Mace':axes()?'Bronze Axe':swords()?'Magic Long Sword':blades()?'Magic Dagger':'Bronze Spear',tier:2,perk:''}]);
      check(!weak.entry&&!weak.ready,'downgrade failed');
     }
     return errors;
@@ -74,6 +83,6 @@ polearms[5] = polearms[2];
    errors.push(...result);
   }
   assert.deepEqual(errors,[]);
-  console.log('56 routes passed entry, boss and downgrade checks');
+  console.log('70 routes passed entry, boss and downgrade checks');
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
