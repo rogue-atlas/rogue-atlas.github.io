@@ -1,6 +1,8 @@
 // Small Blades use the existing mixed spawn pins, with independent weapon paths.
-const blades=()=>family.value==='Dagger';
-const bladePlan=(()=>{
+const swords=()=>family.value==='Sword';
+const blades=()=>family.value==='Dagger'||swords();
+function createBladePlan(large){
+ const title=large?'Large Blades':'Small Blades';
  const A='Abyss Keep',N='Necropolis',H='Hell',B='Badlands',F='Frostgrave Ruins',T='Toxicum',K='Banished Knight Castle';
  const acid='Twisted Dagger',fire='Demon Claws',disease='Dagger of Dread',cold='Cold Iron Knife',grips='Grips of Winter',holy='Dagger of Divinity',fury='Hand of Fury',shadow='Shadowfang',shiv='Corrosion Shiv',poison='Poison Dagger',power='Energized Power Hilt';
  const tyrant='Death Tyrant',pirate='Swashbuckler',glut='Glutton Slave',giants='Storm Giant',eye='Floating Horror',black='Black Dragon',green='Green Dragon',red='Red Dragon',blue='Blue Dragon',knight='Undead Knight',guard='Banished Knight',ice='Ice Dragon',devil='Ice Devil',yeti='Greater Yeti';
@@ -9,12 +11,12 @@ const bladePlan=(()=>{
  function extend(){
   addCamps();
   for(const [id,name,,level,skill,f] of buildData.items){
-   if(f!=='Dagger'||w(name))continue;
+   if(f!==(large?'Sword':'Dagger')||w(name)||(!level&&name!=='Rune Sword'))continue;
    const s=buildData.stats['w'+id];
    weapons.push([name,f,level,skill,s[11],...s.slice(12)]);
   }
  }
- const tracks={
+ const tracks=large?.tracks||{
   [A]:[disease,'Dagger of Rage',shadow,"Death's Whisper"],
   [N]:[fire,power,holy,fury,"Purifier's Blade"],
   [H]:[cold,power,grips,holy,'Power Blade'],
@@ -23,7 +25,7 @@ const bladePlan=(()=>{
   [F]:[fire,acid,'Venomblade',fury,shiv],
   [K]:[acid,disease,grips,shadow,shiv]
  };
- const briefs={
+ const briefs=large?.briefs||{
   [A]:'Keep two blades. Fire or holy accelerates the undead scale farm. Switch to disease or dark for the Keep. Black Dragons can drop Dagger of Rage and Dagger of Divinity. Shadowfang needs an item 90 window, so consider Death or Icehand.',
   [N]:'Demon Claws give an early fire bonus. Black Dragons overlap the acid build for Abyss Keep and reach Dagger of Divinity. Death can roll Hand of Fury in the Knight mix. Keep the holy dagger for undead until fire beats its adjusted damage.',
   [H]:'Build around cold damage and Demonsbane. Carry a second blade for the ice detour. Reuse the Badlands Rune set in Main Hell, then Lava and the Isle of Dread. Dagger of Divinity is competitive on demons but loses ground on Fire Beasts.',
@@ -60,12 +62,16 @@ const bladePlan=(()=>{
   const options=[pirate,glut,tyrant,'Cyclops','Nightmare','Dretch','Centaur','Ettin'];
   if(i>=4||huntPlan.weapon(i)?.[3]>=50)options.push(giants,eye);
   if(i===4&&huntPlan.element(i)==='Fire')options.push('Yeti');
+  if(large&&i>=4&&huntPlan.element(i)==='Electric')options.push('Golem');
+  if(large&&i>=5&&huntPlan.element(i)==='Cold')options.push('Cinderdrake','Minion');
+  if(large&&i>=5&&['Holy','Fire'].includes(huntPlan.element(i)))options.push('Blightscale');
   if(i>=5)options.push('Orc Wizard','Golem','Yeti',...lines[dest][i-5]);
   if(i===6)options.push(...lines[dest][0]);
   return [...new Set(options)];
  }
  // A sidegrade only counts if it improves an actual upcoming matchup.
  function upgrade(t,state){
+  if(large)return large.weight(t,state);
   const [name,,lvl]=t,held=state.weapon;
   if(lvl<35||lvl>65||lvl>state.level+35)return 0;
   const base=held?dps(held):Math.min(60,35+(state.level-20)*1.5);
@@ -113,6 +119,9 @@ const bladePlan=(()=>{
   if(d===F)list.push(bad,red,ice);
   if(i>=9&&[H,B,F].includes(d))list.push(diver);
   if(i>=10&&[K,T].includes(d))list.push('Infernal');
+  if(large&&i>=9&&[F,N].includes(d))list.push('Infernal');
+  if(large&&i>=9&&d===T)list.push('Hydra');
+  if(large&&i>=9&&d===K)list.push(guard);
   return [...new Set(list)];
  }
  const estimate=l=>65+(l-40);
@@ -120,6 +129,7 @@ const bladePlan=(()=>{
  // resisted by the monsters that supply the armour for that same boss.
  const farmTarget=d=>({[A]:black,[N]:black,[K]:spark,[T]:venom,[F]:ice,[H]:bad,[B]:bad})[d];
  function lateGain(t,state){
+  if(large)return large.weight(t,state);
   const d=goal.value,held=state.weapon;
   if(t[2]<50||t[2]>100||held?.[0]===t[0])return 0;
   const base=held?dps(held):estimate(state.level);
@@ -132,6 +142,7 @@ const bladePlan=(()=>{
  }
  function kitWeight(name){
   if(kits[goal.value][0].includes(name))return 3.2;
+  if(large&&[H,B].includes(goal.value)&&['Magic Absorber','Rune Shield'].includes(name))return 1.35;
   if(([H,B].includes(goal.value)&&['Iceburst Amulet','Rune Leggings'].includes(name))||
      (goal.value===F&&['Bottled Fire','Heart of Ice Amulet'].includes(name))||
      (goal.value===K&&name==='Anti-Shock Collar'))return 1.6;
@@ -148,7 +159,7 @@ const bladePlan=(()=>{
  // The entry benchmark uses a weapon obtainable before the final fight.
  // Resistance and slayer goals are planning targets, never encounter gates.
  const end=i=>i===11||i===12;
- const endgame={
+ const endgame=large?.endgame||{
   [A]:[dark,[eye,scales,black,knight,diver],
    'Collect Beastslayer and Corrosion Protector on Horrors. Prioritise the black chest and gauntlets. Black Dragons also reach Dagger of Rage, Wall of Darkness and Rage leggings.',
    'Enter the Keep for Nether Shield from Duskmaws and Voidmaws. Use Shadowfang from Death or Icehand if available. Keep acid protection for the approach.',
@@ -197,6 +208,7 @@ const bladePlan=(()=>{
   return list;
  }
  function endWeight(t,state){
+  if(large)return large.weight(t,state);
   const boss=mons[area[2]],held=state.weapon;
   const current=held?dps(held)*mult(boss,state.element):estimate(state.level);
   const hit=dps(t)*mult(boss,state.retained||t[4]);
@@ -251,7 +263,7 @@ const bladePlan=(()=>{
  const legs='Leggings of Rage',wall='Wall of Darkness',robe="Rune Lord's Robe",absorb='Magic Absorber',protect='Corrosion Protector',blackChest='Black Dragon Armor',rage='Gauntlets of Rage';
  const sl='Beastslayer',con='Consecration',ven='Venomshock',bane='Demonsbane',iceHit='Iceshatter',hz='Hazmat',net='Nether Shield';
  // In the editor's slot order. Applied perks are tier II, separate from innates.
- const kits={
+ const kits=large?.kits||{
   [A]:[[shadow,'Helmet of Rage',blackChest,'Black Dragon Gauntlets',legs,wall,protect],[sl,net,'Antacid',sl,net,net],'Finish Nether Shield inside the Keep. With +2 racial, three tier II rolls cap dark and leave two Beastslayer slots. Two tier III Nether Shield rolls also cap dark, freeing Wall of Darkness for a third Beastslayer. Two tier II rolls alone give 56% dark.'],
   [N]:[[holy,'Black Dragon Helmet',blackChest,rage,legs,wall,protect],[con,hz,'Antacid',con,hz,hz],'This surface set prioritises acid. At +2 racial, three Hazmat II rolls give 42% disease. Keep Hazmat for disease packs. For 60% in both at +2 racial, swap to Rune Lord’s Robe, Black Dragon Gauntlets and Black Dragon Leggings. Keep the same perk layout with one Hazmat III and two II rolls. This gives up innate Vampirism and Destruction.'],
   [T]:[[fury,'Dragon Scale Helmet','Dragon Scale Platemail','Dragon Scale Gauntlets',legs,'Dragon Scale Shield',scholar],['',ven,ven,ven,'',''],'The chest and shield already supply Antitoxin. Keep Venomshock on armour through the Corrosion Shiv upgrade. Scholar’s Knowledge is the XP choice. Switch to recovery for boss farming.'],
@@ -282,16 +294,16 @@ const bladePlan=(()=>{
    const mobs=[...new Set(rows.slice(3).flat().flatMap(n=>sources(n,t[2])))].sort((a,b)=>Math.abs(mons[a].lv-t[2])-Math.abs(mons[b].lv-t[2]));
    const a=buildData.items.find(x=>x[1]===t[0]);
    return '<div class="alt"><b>'+t[0]+' · '+(dps(t)*mult(boss,t[4])).toFixed(1)+' DPS</b><p>'+t[4]+' · Skill '+t[3]+(a[6]?' · '+perkText(a[6]):'')+'</p><small>Item '+t[2]+' · '+(mobs.slice(0,4).join(', ')||'No eligible enemy in this route')+(a[7]?' · Recipe option '+a[7][1]+' × '+a[7][0]:'')+'</small></div>';
-  }).join('')+'<small>Base DPS with native element only. Excludes level gap, accuracy, stats and perk effects. Item eligibility uses the ±5 level window.</small></div></details>';
+  }).join('')+'<small>Base DPS with native element only. Excludes level gap, accuracy, stats and perk effects. Item eligibility uses the ±5 level window.</small>'+(large?'<p>Rune Sword is selectable if owned. Its source is unverified, so it is excluded from drop suggestions.</p>':'')+'</div></details>';
  }
  function prep(){
-  return '<div class="title"><h2>Small Blades · '+goal.value+'</h2><a href="#s3">Level 20 onwards ↓</a></div><p>'+briefs[goal.value]+'</p><p class="gold">'+tracks[goal.value].join(' · ')+'</p>'+outfit()+targetTable()+
+  return '<div class="title"><h2>'+title+' · '+goal.value+'</h2><a href="#s3">Level 20 onwards ↓</a></div><p>'+briefs[goal.value]+'</p><p class="gold">'+tracks[goal.value].join(' · ')+'</p>'+(large?'<p>Target against '+area[2]+' · '+large.target(goal.value)+' before stats, perks and penalties.</p>':'')+outfit()+targetTable()+
    ([H,B].includes(goal.value)?'<p><button class="mini" id="flipFire">Switch destination to '+(goal.value===B?'Hell':'Badlands')+'</button> Main Hell → Lava → Isle of Dread. Use the Hell portals near Crestshore or Shadowhaven.</p>':'');
  }
  function finish(){
   const d=goal.value;
   const extra=d===A?keepLink+' · Duskmaws and Voidmaws supply Nether Shield. Keep the dark blade for the Leviathan.':d===K?castleQuest():d===H?map(point('Orcus'),'Isle approach · ')+' → '+map(point('Hells Warden'),'Warden group · '):map(point(area[2]),'Boss mix · ');
-  return '<div class="card pad"><div class="cap">Small Blades · final preparation</div><h2>'+area[2]+'</h2><p>'+extra+'</p><p>'+briefs[d]+'</p>'+outfit()+'<a href="#huntBox">Review equipped gear ↑</a></div>';
+  return '<div class="card pad"><div class="cap">'+title+' · final preparation</div><h2>'+area[2]+'</h2><p>'+extra+'</p><p>'+briefs[d]+'</p>'+outfit()+'<a href="#huntBox">Review equipped gear ↑</a></div>';
  }
  const advice={
   [tyrant]:'The level 45 item window reaches Twisted Dagger and Demon Claws. Poison has no bonus here. The gap ends at 25.',
@@ -334,6 +346,10 @@ const bladePlan=(()=>{
   const value=t=>{
    if(end(i))return endWeight(t,huntPlan.profileAt(i))*100+dps(t)/100;
    if(late(i))return lateGain(t,huntPlan.profileAt(i))*100+dps(t)/100;
+   if(large){
+    if(i>=3)return large.weight(t,huntPlan.profileAt(i))*100+dps(t)/100;
+    return (i===1&&t[0]==='Poison Blade'||i===2&&t[0]==='Soulrender'?15:0)+dps(t);
+   }
    const weighted=dps(t)*mult(boss,t[4]);
    const early=i<=2&&t[0]===poison?25:i<=4&&[acid,fire].includes(t[0])?14:0;
    return early+(i>=5&&tracks[d].includes(t[0])?15:0)+weighted-(held?.[0]===t[0]?150:0);
@@ -343,13 +359,14 @@ const bladePlan=(()=>{
   as.sort((a,b)=>armour(b)-armour(a));
  }
  function opportunities(n,i){
-  const list=weapons.filter(x=>sources(n,x[2]).length);
+  const list=weapons.filter(x=>x[2]>0&&sources(n,x[2]).length);
   sort(list,[],n,i);
   const keys=i<2?[5,10,15,20,25,30]:null;
   const best=keys?keys.map(l=>list.filter(t=>t[2]===l).sort((a,b)=>dps(b)-dps(a))[0]).filter(Boolean):list.slice(0,4);
   return best.map(t=>'<div class="sub"><b class="gold">'+t[0]+'</b> · '+dps(t).toFixed(1)+' DPS · Skill '+t[3]+' · '+sources(n,t[2]).join(', ')+'</div>').join('');
  }
  function earlyText(n){
+  if(large)return large.earlyText(n);
   return ({
    batCave:'Both enemies reach Poison Dagger. Vampire Bats also reach Demon Claws and Magic Crystal Dagger. Check the mixed poison and acid pressure.',
    earlyPirate:'Pirates and Swashbucklers can roll Poison Dagger. Swashbucklers and Captains reach Demon Claws, while Captains add Twisted Dagger.',
@@ -358,6 +375,7 @@ const bladePlan=(()=>{
   })[n]||tenCamps[n][2];
  }
  function guide(n,i){
+  if(large)return large.guide(n,i);
   const d=goal.value;
   if(i===0)return travel(n)+'<p>Use the 6 DPS starter. Ordinary Orcs can drop the item 5 upgrades. Direct Bandit starts skip that window. Only select drops you can equip by base skill.</p>';
   if(i===1)return '<p>'+midNote(n).replace('a Poison Trident','Magic Golden Dagger').replace('polearms','blades').replace('Both key elemental drops are in range','Poison Dagger is in range')+'</p><p>Magic Dagger and Starburst Splinter at skill 20 lead into Commanders Dirk or Magic Golden Knife at 25. Keep Magic Golden Dagger for skill 30.</p>';
@@ -374,6 +392,7 @@ const bladePlan=(()=>{
   return '<p>'+(local||advice[n]||fallback)+'</p>'+perkNames.map(p=>'<div class="sub"><b>'+p+' tatters</b> · '+m.filter(t=>mons[t].perks.includes(p)).join(', ')+'</div>').join('')+specials.map(([item,who])=>'<div class="sub"><b>'+item+'</b> · '+m.filter(t=>who.includes(t)).join(', ')+'</div>').join('');
  }
  function midReport(n,i){
+  if(large)return large.midReport(n,i);
   const held=huntPlan.weapon(i),name=held?.[0],element=huntPlan.element(i);
   const next=element==='Poison'?'Pirates clear the level penalty at 25, Gluttons at 30. Choose Gluttons for Dread or Tyrants for more Twisted rolls. Keep poison on humanoids over either skill 45 blade.':
    element==='Fire'?'Consider the Yeti fringe from 25, especially at 30, then consider Blightscales with acid protection. Use a physical blade for Ettins if it beats 40 DPS.':
@@ -408,7 +427,7 @@ const bladePlan=(()=>{
    '<details><summary>Compare camps · '+(name||'Estimated blade')+'</summary><div class="pad"><p>Eligible kills per 100,000 damage in order · Twisted Dagger / Dagger of Dread / Cold Iron Knife. A roll means eligibility only. Actual drop rates vary.</p>'+table+
    '<small>One kill per mapped type at level '+levels[i]+'. DPS includes element, damage perks and level penalties before stats and downtime. Ranking also weighs travel, competition, party size, equipment and your priority.</small></div></details>';
  }
- const exits={
+ const exits=large?.exits||{
   [A]:['Finish Beastslayer, Antacid and Corrosion Protector on Horrors. Move to Blightscales for Vampirism and scales.','Prioritise Black Dragon Armor. Keep Rage alternatives for the other slots. Hunt Black Dragons for Dagger of Rage, then take dark damage into the Keep.'],
   [N]:['Collect Antacid and scales. Detour to Liches for Hazmat and Knowledge before the disease packs.','Black Dragons combine scales, Consecration and Dagger of Divinity. Move into the Knight mix for Death’s Hand of Fury drop once acid and disease are covered.'],
   [T]:['Venomdrakes supply Venomshock. Wyrmlings supply Antitoxin. Keep Twisted or Dread until a stronger poison-beast matchup drops.','Prioritise Green Dragon scales for the chest and shield. Move into the Hivemind mix for more Venomshock, then Hydra for Hand of Fury.'],
@@ -439,11 +458,12 @@ const bladePlan=(()=>{
  }
  function compare(n,i){
   if(i<2)return '';
-  const candidates=i===2?['Magic Golden Dagger','Royal Dagger',poison,'Magic Crystal Knife']:middle(i)?[poison,fire,'Magic Crystal Dagger',acid,disease,cold]:late(i)?[acid,disease,cold,thief,power,dark,toxin,grips,holy,...tracks[goal.value]]:tracks[goal.value];
+  const candidates=large?(i===2?large.early:middle(i)?large.middle:[...tracks[goal.value],...large.middle.slice(-4)]):i===2?['Magic Golden Dagger','Royal Dagger',poison,'Magic Crystal Knife']:middle(i)?[poison,fire,'Magic Crystal Dagger',acid,disease,cold]:late(i)?[acid,disease,cold,thief,power,dark,toxin,grips,holy,...tracks[goal.value]]:tracks[goal.value];
   const equipped=i<3?openingPlan.weapon(i):huntPlan.weapon(i);
   const options=[...new Set([equipped?.[0],...candidates].filter(Boolean))].map(w).filter(Boolean);
-  const hits=options.map(t=>[t,model20(n,t,levels[i]).output]).sort((a,b)=>b[1]-a[1]);
-  return (middle(i)?midReport(n,i):late(i)?lateReport(n,i):end(i)?bossReport(n,i):'')+'<details><summary>Compare Small Blades at this camp</summary><div class="pad">'+hits.map(([t,r])=>'<div class="member"><b>'+t[0]+(equipped?.[0]===t[0]?' · selected':'')+'</b><small>'+r.toFixed(1)+' DPS · '+(t[4]||'Physical')+' · Skill '+t[3]+'</small></div>').join('')+'<small>One kill of each mapped type at level '+levels[i]+'. Native element and level penalty only. These are weapons to bring, including future upgrades.</small></div></details>';
+  const conversion=large&&i>=3?huntPlan.profileAt(i).retained:null;
+  const hits=options.map(t=>[t,model20(n,conversion?Object.assign([...t],{4:conversion}):t,levels[i]).output]).sort((a,b)=>b[1]-a[1]);
+  return (middle(i)?midReport(n,i):late(i)?lateReport(n,i):end(i)?bossReport(n,i):'')+'<details><summary>Compare '+title+' at this camp</summary><div class="pad">'+hits.map(([t,r])=>'<div class="member"><b>'+t[0]+(equipped?.[0]===t[0]?' · selected':'')+'</b><small>'+r.toFixed(1)+' DPS · '+(conversion||t[4]||'Physical')+' · Skill '+t[3]+'</small></div>').join('')+'<small>One kill of each mapped type at level '+levels[i]+'. '+(conversion?'Includes '+conversion+' conversion and the level penalty.':'Native element and level penalty only.')+' These are weapons to bring, including future upgrades.</small></div></details>';
  }
  function stepKit(i){
   if(i<3)return '';
@@ -457,5 +477,8 @@ const bladePlan=(()=>{
  function firstUpgrade(name){
   return [poison,fire,acid,disease,cold,'Royal Dagger','Magic Crystal Dagger','Magic Crystal Knife'].includes(name);
  }
- return {end,endGuide,endWeight,checkBoss,late,estimate,lateGain,kitWeight,routeWeight,middle,upgrade,earlyText,site,order,extend,prep,finish,sort,opportunities,guide,compare,stepKit,brief:()=>briefs[goal.value],targets:()=>tracks[goal.value].map(w),firstUpgrade};
-})();
+ return {title,target:large?.target,preference:large?.preference,entry:large?.entry,next:large?.next,end,endGuide,endWeight,checkBoss,late,estimate,lateGain,kitWeight,routeWeight,middle,upgrade,earlyText,site,order,extend,prep,finish,sort,opportunities,guide,compare,stepKit,brief:()=>briefs[goal.value],targets:()=>tracks[goal.value].map(w),firstUpgrade};
+}
+const smallPlan=createBladePlan(null);
+const swordPlan=createBladePlan(largeSwordData());
+let bladePlan=smallPlan;

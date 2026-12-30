@@ -25,7 +25,7 @@ const routeGoals=(()=>{
   if(!r)return '';
   const limits=r.resist.map(([e,,v])=>v+'% '+e.toLowerCase()).join(' + ');
   const approach=r.camp?map(point(r.camp),camp(r.camp)+' · '):'Keep entrance';
-  return '<small class="quickThreshold">First hunt · '+approach+'<br>Entry estimate · '+r.entryBlade+' or equivalent · '+limits+'</small>';
+  return '<small class="quickThreshold">First hunt · '+approach+'<br>Entry estimate · '+r.entryBlade+' or equivalent · '+limits+(swords()?'<br>Boss target · '+bladePlan.target(goal.value):'')+'</small>';
  }
  const active=()=>guided()||blades();
  const profile=()=>profiles[goal.value];
@@ -45,7 +45,7 @@ const routeGoals=(()=>{
   const bossCount=check?.wanted??wanted;
   const bossResist=resist.map(([e,v])=>[e,v,e==='Disease'&&necro()?32:e==='Disease'&&goal.value==='Necropolis'?42:60]);
   const ready=check?.ready??(!missing.length&&output>=target-.01&&count>=wanted&&bossResist.every(([,v,t])=>v>=t));
-  const entryBlade=entryWeapons[goal.value][blades()?1:0];
+  const entryBlade=swords()?bladePlan.entry[goal.value]:entryWeapons[goal.value][blades()?1:0];
   const entryWeapon=weapons.find(w=>w[0]===entryBlade);
   const entryDamage=dps(entryWeapon)*mult(boss,entryWeapon[4]);
   const entry=ready||(!missing.includes('Chest')&&missing.length<=2&&output>=entryDamage-.01&&resist.every(([,v,t])=>v>=t));

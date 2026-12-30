@@ -35,6 +35,13 @@ const path = require('node:path');
           const preferred = routeDrops(n, i).targets.find(w => loot.some(t => t.name === w[0]));
           if (preferred) check(stage.querySelector('.quickLoot').textContent.includes(preferred[0]), n + ' missing ' + preferred[0]);
         }
+        if (swords()) {
+          check(levels.length === 13 && $('prep').textContent.includes('Large Blades'), 'missing sword stages');
+          check(!/Dagger|Corrosion Shiv|Polearms|Trident|Small Blades|Demon Claws|Grips of Winter|undefined/.test($('route').textContent), 'wrong family advice');
+          check(!weapons.some(t => t[0] === 'GM Deathbringer' || !Number.isFinite(dps(t))), 'invalid weapon');
+          check(weapons.filter(t => t[0] === 'Flaming Sword').length === 1, 'ambiguous weapon');
+          check(huntPlan.camps(12).every(t => !t.loot.some(x => x.name === 'Rune Sword')), 'unsupported drop');
+        }
         if (abyss()) {
           check(keepStart() === (mode === 'gear' ? 55 : 65), 'incorrect Keep schedule');
           check(stageLast(8) + 1 === keepStart(), 'overlapping farm and destination');

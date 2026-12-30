@@ -9,7 +9,9 @@ const huntPlan=(()=>{
   const w=family&&stats[14]?[name,family,lv,req,stats[11]||null,...stats.slice(12)]:null;
   return {name,slot,lv,req,family,perk,recipe,stats,w};
  });
- const equipment=new Map(catalog.map(x=>[x.name,x]));
+ // Prefer the levelled Flaming Sword over level-zero namesakes.
+ const equipment=new Map();
+ for(const item of catalog)if(!equipment.has(item.name)||item.lv>equipment.get(item.name).lv)equipment.set(item.name,item);
  const resistNames=['Demon Blood','Frozen Heart','Lightning Field','Antacid','Tourniquet','Hazmat',null,'Nether Shield'];
  const slayers={Beastslayer:['Beast','Animal'],Consecration:['Undead','Disease Beast'],Executioner:['Humanoid','Giant'],Demonsbane:['Demon','Fire Beast'],Iceshatter:['Ice Beast'],Venomshock:['Electric Beast','Poison Beast']};
  const elements={'Iceburst':'Cold','Flame Strike':'Fire','Shadowstrike':'Dark'};
@@ -213,7 +215,7 @@ const huntPlan=(()=>{
   return seconds+(underground(from)!==underground(to)?cfg.hop:0);
  }
  function prepare(){
-  pool=catalog.filter(x=>x.slot==='Weapon'?x.family===family.value&&x.w:slotNames.includes(x.slot));
+  pool=catalog.filter(x=>x.slot==='Weapon'?x.family===family.value&&x.w&&(!swords()||equipment.get(x.name)===x&&(x.lv>0||x.name==='Rune Sword')):slotNames.includes(x.slot));
   stats=levels.map((l,i)=>i<3?null:profile(i));
   // Keep route-specific progression rules, maps and example gear in sync.
   for(let i=5;i<levels.length;i++){
@@ -253,7 +255,7 @@ const huntPlan=(()=>{
     const guide=blades()&&bladePlan.end(i)?bladePlan.endGuide(t.n,i):blades()&&bladePlan.late(i)?bladePlan.routeWeight(t.n,i)*(gearFirst()?22:14):blades()&&bladePlan.middle(i)?0:(t.rank===0?1:.36/t.rank)*(confidence===1?(stats[i].items.length>=3?9:17):35)+(t.rank===0&&i===levels.length-1?20:0);
     const crowd=t.busy?openingPlan.settings.lost*.65:0;
     const push=blades()&&(bladePlan.late(i)||bladePlan.end(i))&&gearFirst();
-    t.base=guide+(i>=5&&!t.busy?routeGoals.preference(t.n,stats[i]):0)+(push?26:gearFirst()?42:76)*t.rate/maxRate+(push?52:gearFirst()?46:14)*t.value/maxLoot-crowd;
+    t.base=guide+(swords()&&!t.busy?bladePlan.preference(t.n,i,stats[i]):0)+(i>=5&&!t.busy?routeGoals.preference(t.n,stats[i]):0)+(push?26:gearFirst()?42:76)*t.rate/maxRate+(push?52:gearFirst()?46:14)*t.value/maxLoot-crowd;
    }
    const pin=pins.get(lockKey(i));
    if(pin&&options.includes(pin))picks[i]=pin;else delete picks[i];
@@ -310,7 +312,7 @@ const huntPlan=(()=>{
   if(i<3)return '';
   const attr=blades()?'blade':i<5?'stage':castle()?'castle':fireRoute()?'fire-stage':frostRoute()?'ice-stage':toxic()?'toxic':necro()?'crypt':'stage';
   const w=stats[i].weapon;
-  const names=pool.filter(a=>a.w&&a.lv>=20).map(a=>a.name);
+  const names=pool.filter(a=>a.w&&(a.lv>=20||a.name==='Rune Sword')).map(a=>a.name);
   if(w&&!names.includes(w[0]))names.unshift(w[0]);
   return '<label class="branch">Usable weapon from '+levels[i]+'<select data-hunt-weapon="'+i+'" data-'+attr+'="'+i+'">'+opt('','Route estimate',w?'x':'')+names.map(t=>opt(t,t,w?.[0])).join('')+'</select></label>';
  }
