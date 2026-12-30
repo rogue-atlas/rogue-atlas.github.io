@@ -148,20 +148,28 @@ function renderStats(target,s){
  const fmt=n=>Math.round(n*100)/100;
  const grid=entries=>'<div class="stats">'+entries.map(([key,v])=>'<div><small>'+key+'</small><b>'+(typeof v==='number'?fmt(v):v)+'</b></div>').join('')+'</div>';
  const rate=proc=>proc.chance===null?'Unknown':proc.chance+'%';
- target.innerHTML='<p class="mint">Weapon skill · '+s.trainedSkill+' trained + '+s.racialSkill+' racial = <b>'+s.effectiveSkill+' effective</b></p>'+grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con],['Max HP',s.hp],['Armour',s.ac],['HP / tick',s.regen],['Damage reduction',fmt(s.dexReduction)+'%'],['PvP leech',s.life+'%'],['Weight',s.weight+'/'+s.capacity],['Weapon DPS',s.dps],['Melee',fmt(s.melee)+'×'],['Est. DPS',s.output],['Crit chance',fmt(s.crit)+'%'],['Crit damage',fmt(s.critMult)+'×'],['To hit',s.hit],['Bleed chance',fmt(s.bleed)+'%'],['Poison chance',rate(s.poison)],['Disease chance',rate(s.disease)]])+
- '<div class="stats">'+['Bleed','Poison','Disease'].map(name=>'<div><small>'+name+' / tick</small><b data-effect="'+name+'"></b></div>').join('')+'</div>'+
+ const block=(name,content)=>'<div class="statGroup"><h3>'+name+'</h3>'+content+'</div>';
+ const perks=[...s.perks].map(([name,tiers])=>
+  '<li><span>'+name+(s.handled.has(name)?'':'<small>Excluded from totals</small>')+'</span><b>'+
+  tiers.slice(0,3).map(t=>['','I','II','III'][t]).join(' · ')+'</b></li>').join('');
+ target.innerHTML=
+ s.warnings.map(w=>'<p class="warn">'+w+'</p>').join('')+
+ block('Attributes',
+  grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con]])+'<p>Weight · '+s.weight+' / '+s.capacity+'</p>'+ '<details><summary>Dexterity breakdown</summary><p>Crit chance · '+s.trainedDex+' trained DEX gives '+fmt(s.trainedDex/2.5)+'%'+(s.crit>s.trainedDex/2.5?' + '+fmt(s.crit-s.trainedDex/2.5)+'% from perks and mastery':'')+'.</p><p>Damage reduction · '+s.trainedDex+' trained + '+(s.dex-s.trainedDex)+' bonus = '+s.dex+' total DEX. This reduces 1,000 incoming damage to '+fmt(1000-10*s.dexReduction)+' before other mitigation.</p></details>')+
+ block('Defence',
+  grid([['Max HP',s.hp],['Armour',s.ac],['HP / tick',s.regen]])+'<p class="reduction">Damage reduction<b>'+fmt(s.dexReduction)+'%</b> from Dexterity</p>'+ '<h4>Resistances</h4><div class="resists">'+s.res.map((v,i)=>'<div><span>'+pvp.elements[i]+'<b>'+fmt(v)+'%</b></span><div class="track"><div style="width:'+v/60*100+'%"></div></div></div>').join('')+'</div>'+ '<p>Prevention · Poison '+s.prevent[0]+'% · Disease '+s.prevent[1]+'%</p>'+ (s.incoming?'<p class="warn">Berserker · +'+s.incoming+'% damage taken</p>':''))+
+ block('Offense',
+  '<p class="mint">Weapon skill · '+s.trainedSkill+' trained + '+s.racialSkill+' racial = <b>'+s.effectiveSkill+' effective</b></p>'+
+  grid([['Weapon DPS',s.dps],['Melee',fmt(s.melee)+'×'],['Est. DPS',s.output],['Crit chance',fmt(s.crit)+'%'],['Crit damage',fmt(s.critMult)+'×'],['To hit',s.hit]])+ '<p>'+(s.element||'No weapon')+' · Before crits and target mitigation</p><p>PvP leech · '+s.life+'%</p>')+
+ block('Ailments',
+  grid([['Bleed chance',fmt(s.bleed)+'%'],['Poison chance',rate(s.poison)],['Disease chance',rate(s.disease)]])+ '<div class="stats">'+['Bleed','Poison','Disease'].map(name=>'<div><small>'+name+' / tick</small><b data-effect="'+name+'"></b></div>').join('')+'</div>'+
  '<small data-amount></small><details data-ticks><summary>Status damage breakdown</summary>'+
  '<select aria-label="Triggering hit"><option value="normal">Average non-critical hit</option><option value="crit">Average critical hit</option><option value="manual">Enter observed PvP hit</option></select>'+
  '<label>Hit damage<input type="number" min="0" step="any" placeholder="Use average hit"></label><div data-math></div>'+
  '<small>Estimates per successful application. Totals assume no cure or refresh. Repeat hits refresh the timer without stacking. Weapon mastery affects the hit. Matching elemental bonuses are included in the estimated hit and added to the tick rate. Venomous, Infectious and Hemorrhaging affect chance only. Use an observed hit for enemy mitigation.</small></details>'+
- '<details><summary>Status chances per hit</summary><p>Poison · '+s.poison.detail+'</p><p>Disease · '+s.disease.detail+'</p><small>Before enemy prevention. Converted elements without a confirmed base chance show only known bonuses.</small></details>'+
- '<details><summary>Dexterity breakdown</summary><p>Crit chance · '+s.trainedDex+' trained DEX gives '+fmt(s.trainedDex/2.5)+'%'+(s.crit>s.trainedDex/2.5?' + '+fmt(s.crit-s.trainedDex/2.5)+'% from perks and mastery':'')+'.</p><p>Damage reduction · '+s.trainedDex+' trained + '+(s.dex-s.trainedDex)+' bonus = '+s.dex+' total DEX. This reduces 1,000 incoming damage to '+fmt(1000-10*s.dexReduction)+' before other mitigation.</p></details>'+
- '<p>'+(s.element||'No weapon')+' · Before crits and target mitigation</p>'+
- '<h3>Resistances</h3><div class="resists">'+s.res.map((v,i)=>'<div><span>'+pvp.elements[i]+'<b>'+fmt(v)+'%</b></span><div class="track"><div style="width:'+v/60*100+'%"></div></div></div>').join('')+'</div>'+
- '<p>Prevention · Poison '+s.prevent[0]+'% · Disease '+s.prevent[1]+'%</p>'+
- (s.incoming?'<p class="warn">Berserker · +'+s.incoming+'% damage taken</p>':'')+
- s.warnings.map(w=>'<p class="warn">'+w+'</p>').join('')+
- (s.keys.size?'<p class="mint">'+[...s.keys].map(k=>({Venomous:'+5% poison if enabled',Infectious:'+5% disease if enabled','Elemental Offense':'Ignore 5% matching resistance'})[k]||k).join(' · ')+'</p>':'')+
- (s.perks.size?'<details><summary>Active perks · '+s.perks.size+'</summary>'+[...s.perks].map(([k,tiers])=>'<p>'+k+' · '+tiers.slice(0,3).join(' / ')+(s.handled.has(k)?'':' · excluded from totals')+'</p>').join('')+'</details>':'');
+ '<details><summary>Status chances per hit</summary><p>Poison · '+s.poison.detail+'</p><p>Disease · '+s.disease.detail+'</p><small>Before enemy prevention. Converted elements without a confirmed base chance show only known bonuses.</small></details>')+
+ block('Active perks · '+s.perks.size,
+  (perks?'<ul class="perkList">'+perks+'</ul>':'<p>No active perks</p>')+
+ (s.keys.size?'<h4>Keystones</h4><p class="mint">'+[...s.keys].map(k=>({Venomous:'+5% poison if enabled',Infectious:'+5% disease if enabled','Elemental Offense':'Ignore 5% matching resistance'})[k]||k).join(' · ')+'</p>':''));
  renderTicks(target,s,previous);
 }

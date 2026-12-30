@@ -87,3 +87,15 @@ main>.title{flex-wrap:wrap;margin-bottom:20px}
 .piece h3{font-size:21px;margin:3px 0}
 #library #stats{margin-top:16px}
 @media(max-width:650px){.feature{padding:18px;align-items:start;flex-direction:column}#library nav{gap:8px}main>.title{gap:5px}}
+.statGroup{border-top:1px solid #344957;padding:14px 0 10px}
+.statGroup h3{font:700 13px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:1.5px;color:var(--gold);margin:0 0 10px}
+.statGroup h4{font-size:14px;margin:12px 0 7px;color:var(--paper)}
+.statGroup .stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px;gap:8px}
+.statGroup .stats>div{display:flex;flex-direction:column;justify-content:space-between}
+.statGroup .stats b{font-size:20px;overflow-wrap:anywhere}
+.statGroup .reduction b{color:var(--mint);margin-left:5px}
+.perkList{list-style:none;padding:0;margin:0}
+.perkList li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.perkList small{display:block}
+.perkList b{font-weight:600;color:var(--mint);white-space:nowrap}
+@media(max-width:410px),(min-width:801px) and (max-width:1000px){.statGroup .stats b{font-size:17px}.statGroup .stats small{font-size:11px}}

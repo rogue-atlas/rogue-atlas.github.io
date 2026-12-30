@@ -8,6 +8,14 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);
+  async function checkPanel(){
+   const headings=await page.locator('#stats .statGroup h3').allTextContents();
+   assert.deepEqual(headings.slice(0,4),['Attributes','Defence','Offense','Ailments']);
+   assert.match(headings[4],/^Active perks/);
+   assert.equal(await page.locator('#stats details .perkList').count(),0);
+   assert.ok(await page.locator('#stats .perkList li').first().isVisible());
+  }
+  await checkPanel();
   const count=await page.evaluate(()=>{
    for(const item of pvp.items.values()){
     const b=pvp.blank(),i=pvp.slots.indexOf(item.slot);
@@ -116,6 +124,8 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   assert.match(await page.textContent('#stats'),/110 trained \+ 10 racial = 120 effective/);
   assert.match(await page.textContent('#stats'),/Damage reduction14\.71%/);
   assert.match(await page.textContent('#stats'),/Crit chance42\.2%/);
+  await checkPanel();
+  assert.equal(await page.locator('.perkList li').count(),7);
   const desc=await page.textContent('#summary');
   assert.ok(desc.includes('Toxic Shell'));
   const detail=page.url();
