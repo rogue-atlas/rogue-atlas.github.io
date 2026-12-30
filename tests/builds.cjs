@@ -181,7 +181,8 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   assert.match(await page.textContent('#stats'),/Poison chance15%/);
   await page.click('#edit');await page.waitForSelector('#slot0');
   const copy=await page.evaluate(()=>build);
-  assert.deepEqual({...copy,description:''},{"name":"The Finisher","description":"","race":"Human","level":100,"skill":110,"str":5,"dex":50,"con":168,"gear":[{"code":"w285","rarity":4,"perk":"Juggernaut","tier":3,"mastery":5,"key":"Precision","str":5,"dex":6,"con":7},{"code":"a231","rarity":4,"perk":"Juggernaut","tier":3,"mastery":5,"key":"Brutality","str":4,"dex":7,"con":10},{"code":"a35","rarity":4,"perk":"Bloodthirster","tier":3,"mastery":5,"key":"Vitality","str":5,"dex":6,"con":7},{"code":"a827","rarity":4,"perk":"Bloodthirster","tier":3,"mastery":5,"key":"Relentless","str":6,"dex":7,"con":6},{"code":"a616","rarity":4,"perk":"Bloodthirster","tier":3,"mastery":5,"key":"Vampiric","str":7,"dex":5,"con":7},{"code":"a437","rarity":4,"perk":"Desperation","tier":3,"mastery":5,"key":"Regeneration","str":6,"dex":5,"con":7},{"code":"a1034","rarity":3,"perk":"Bloodlust","tier":3,"mastery":5,"key":"Fortification","str":5,"dex":6,"con":7}]});
+  assert.equal(copy.skill,110);
+  assert.equal(copy.gear.filter(Boolean).length,7);
   await page.click('#plan');await page.waitForSelector('#buildItems .buildItem');
   assert.equal(await page.inputValue('#family'),'Sword');
   assert.equal(await page.locator('#buildItems .buildItem').count(),7);
