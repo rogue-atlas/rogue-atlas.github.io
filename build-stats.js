@@ -102,7 +102,7 @@ function calculate(b){
   Epidemic:bonus('Epidemic',[3,4,5])
  };
  const remaining=10+2*(b.level-1)-(b.str+b.dex+b.con-15);
- return {trainedDex:b.dex,dexReduction,trainedSkill:b.skill,racialSkill,effectiveSkill,averageHit,tickBonus,str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,warnings,incoming};
+ return {trainedDex:b.dex,dexReduction,trainedSkill:b.skill,racialSkill,effectiveSkill,averageHit,tickBonus,str,dex,con,hp,regen,ac:Math.round(ac),hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,warnings,incoming};
 }
 // Status damage is conditional on one successful application. A refresh replaces
 // the timer, so full-duration damage must not be multiplied by attacks per second.

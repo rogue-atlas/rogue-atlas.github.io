@@ -22,7 +22,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
     const b=pvp.blank(),i=pvp.slots.indexOf(item.slot);
     b.gear[i]=pvp.normalize(i,{code:item.code,rarity:4,mastery:10});
     const c=calculate(b);
-    if(Object.values(c).some(Number.isNaN)||c.res.some(Number.isNaN)||item.family&&!c.dps)throw Error(item.name);
+    if(!Number.isInteger(c.ac)||Object.values(c).some(Number.isNaN)||c.res.some(Number.isNaN)||item.family&&!c.dps)throw Error(item.name);
    }
    return pvp.items.size;
   });
@@ -127,6 +127,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   assert.match(await page.textContent('#stats'),/Crit chance42\.2%/);
   await checkPanel();
   assert.equal(await page.locator('.perkList li').count(),7);
+  assert.match(await page.textContent('#stats'),/Armour282HP/);
   const desc=await page.textContent('#summary');
   assert.ok(desc.includes('Toxic Shell'));
   const detail=page.url();
