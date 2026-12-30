@@ -32,7 +32,7 @@ const pvp=(()=>{
    out.name=typeof b.name==='string'?b.name.slice(0,64):'';
    out.description=typeof b.description==='string'?b.description.slice(0,1000):'';
    out.race=typeof b.race==='string'&&Object.hasOwn(races,b.race)?b.race:'No race';
-   for(const k of ['level','skill','str','dex','con'])out[k]=number(b[k],k==='level'?1:k==='skill'?0:5,200);
+   for(const k of ['level','skill','str','dex','con'])out[k]=number(b[k],k==='level'?1:k==='skill'?0:5,k==='skill'?110:200);
    out.gear=b.gear.map((x,i)=>normalize(i,x));
    return out;
   }catch{return null}

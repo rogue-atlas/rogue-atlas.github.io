@@ -36,7 +36,7 @@ function refresh(){
 }
 function render(){
  el('name').value=build.name;el('description').value=build.description;
- el('character').innerHTML=select('race','Race',Object.keys(pvp.races),build.race)+['level','skill','str','dex','con'].map(k=>num(k,k,build[k],k==='level'?1:k==='skill'?0:5,200)).join('');
+ el('character').innerHTML=select('race','Race',Object.keys(pvp.races),build.race)+['level','skill','str','dex','con'].map(k=>num(k,k==='skill'?'Base skill':k,build[k],k==='level'?1:k==='skill'?0:5,k==='skill'?110:200)).join('');
  el('slots').innerHTML=pvp.slots.map((_,i)=>'<article id="slot'+i+'" data-i="'+i+'"></article>').join('');
  pvp.slots.forEach((_,i)=>drawSlot(i));refresh();
 }

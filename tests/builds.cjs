@@ -108,6 +108,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   assert.equal(await page.textContent('[data-effect=Poison]'),'37');
   assert.equal(await page.textContent('[data-effect=Disease]'),'—');
   assert.match(await page.textContent('[data-math]'),/370 damage over 20s/);
+  assert.match(await page.textContent('#stats'),/110 trained \+ 10 racial = 120 effective/);
   const desc=await page.textContent('#summary');
   assert.ok(desc.includes('Toxic Shell'));
   const detail=page.url();
@@ -115,6 +116,15 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   await page.click('#edit');await page.waitForSelector('#slot0');
   assert.equal(await page.inputValue('#description'),desc);
   assert.equal(await page.inputValue('#name'),'VenomBleeder');
+  assert.equal(await page.inputValue('[data-k=skill]'),'110');
+  assert.equal(await page.evaluate(()=>calculate(build).melee.toFixed(2)),'5.99');
+  const matrix=await page.evaluate(()=>{
+   const b=structuredClone(build);
+   const skills=['Komodan','Elf','Human'].map(race=>{b.race=race;return calculate(b).effectiveSkill});
+   b.race='Komodan';b.skill=pvp.items.get(b.gear[0].code).req-1;
+   return [...skills,calculate(b).warnings.some(x=>x.includes('trained skill'))];
+  });
+  assert.deepEqual(matrix,[120,115,110,true]);
   assert.equal(await page.evaluate(()=>calculate(build).poison.chance),53);
   assert.equal(await page.evaluate(()=>calculate(build).disease.chance),0);
   assert.match(await page.textContent('#stats'),/Poison chance53%/);
@@ -122,7 +132,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   assert.deepEqual(await page.evaluate(()=>build.gear.map(x=>x.code)),['w842','a238','a41','a828','a625','a447','a1033']);
   await page.click('[data-ticks] summary');
   await page.selectOption('[data-ticks] select','crit');
-  assert.equal(await page.textContent('[data-effect=Bleed]'),'241.82');
+  assert.equal(await page.textContent('[data-effect=Bleed]'),'259.12');
   await page.selectOption('[data-ticks] select','manual');
   await page.fill('[data-ticks] input','100');
   await page.fill('#character [data-k=str]','99');

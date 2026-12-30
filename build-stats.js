@@ -4,6 +4,11 @@ const statusRates={
  w280:15,w281:20,w425:10,w426:30,w432:20,w622:10,w623:10,w626:10,
  w636:15,w638:20,w818:10,w824:15,w827:20,w832:20,w833:20,w842:30
 };
+// Codex race bonuses apply to combat only. Equipping still uses trained skill.
+const raceSkills={
+ Human:{Sword:5,Dagger:5},Tundrian:{Axe:5},Brimlock:{Blunt:10},Komodan:{Polearm:10},
+ Elf:{Polearm:5},Orc:{Blunt:5},Gnoll:{Sword:5},'Dark Elf':{Dagger:5}
+};
 function calculate(b){
  const race=pvp.races[b.race],warnings=[],perks=new Map(),keys=new Set(),handled=new Set();
  function add(name,tier){
@@ -23,7 +28,7 @@ function calculate(b){
  b.gear.forEach((x,i)=>{
   if(!x)return;
   const a=pvp.items.get(x.code),s=a.stats,m=a.meta;
-  if(a.req>(i?b.level:b.skill))warnings.push(a.name+' requires '+(i?'level ':'skill ')+a.req+'.');
+  if(a.req>(i?b.level:b.skill))warnings.push(a.name+' requires '+(i?'level ':'trained skill ')+a.req+'.');
   const innate=a.innate?.match(/^(.+) \(Tier (\d)\)$/);
   if(innate)add(innate[1],+innate[2]);
   add(x.perk,x.tier);
@@ -61,12 +66,15 @@ function calculate(b){
  if(b.str<100&&(k('Hemorrhaging')||perks.has('Garrote')))warnings.push('Bleed needs 100 trained Strength.');
  const life=2*k('Vampiric')+bonus('Lifesteal',[6,8,10]);
  const prevent=[5*k('Antivenom')+bonus('Antitoxin',[20,25,30]),5*k('Immunity')+bonus('Immunization',[20,25,30])];
- const melee=1+b.skill/50+str/100+dex/200;
+ const weapon=pvp.items.get(b.gear[0]?.code);
+ const racialSkill=raceSkills[b.race]?.[weapon?.family]||0;
+ const effectiveSkill=b.skill+racialSkill;
+ const melee=1+effectiveSkill/50+str/100+dex/200;
  const damage=bonus('Berserker',[6,8,10])+bonus('Desperation',[2,3,4])+(element==='Disease'?bonus('Epidemic',[3,4,5]):element==='Poison'?bonus('Lethal Toxins',[3,4,5]):0);
  const incoming=bonus('Berserker',[3,4,5]);
  const capacity=150+3*str+bonus('Bolstered Strength',[25,50,75]);
  if(weight>capacity)warnings.push('Equipment exceeds carrying capacity.');
- const weapon=pvp.items.get(b.gear[0]?.code);
+
  function status(type,enabler,boost,key){
   const enabled=perks.has(enabler);
   const variable=element==='Variable';
@@ -93,7 +101,7 @@ function calculate(b){
   Epidemic:bonus('Epidemic',[3,4,5])
  };
  const remaining=10+2*(b.level-1)-(b.str+b.dex+b.con-15);
- return {averageHit,tickBonus,str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,handled,warnings,incoming};
+ return {trainedSkill:b.skill,racialSkill,effectiveSkill,averageHit,tickBonus,str,dex,con,hp,regen,ac,hit,dps,melee,output:dps*melee*(1+damage/100),element,crit,critMult,life,bleed,poison,disease,res,prevent,weight,capacity,remaining,raceTier,perks,keys,handled,warnings,incoming};
 }
 // Status damage is conditional on one successful application. A refresh replaces
 // the timer, so full-duration damage must not be multiplied by attacks per second.
@@ -138,7 +146,7 @@ function renderStats(target,s){
  const fmt=n=>Math.round(n*100)/100;
  const grid=entries=>'<div class="stats">'+entries.map(([key,v])=>'<div><small>'+key+'</small><b>'+(typeof v==='number'?fmt(v):v)+'</b></div>').join('')+'</div>';
  const rate=proc=>proc.chance===null?'Unknown':proc.chance+'%';
- target.innerHTML=grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con],['Max HP',s.hp],['Armour',s.ac],['HP / tick',s.regen],['Weapon DPS',s.dps],['Melee',fmt(s.melee)+'×'],['Est. DPS',s.output],['Crit chance',fmt(s.crit)+'%'],['Crit damage',fmt(s.critMult)+'×'],['To hit',s.hit],['Bleed chance',fmt(s.bleed)+'%'],['Poison chance',rate(s.poison)],['Disease chance',rate(s.disease)]])+
+ target.innerHTML='<p class="mint">Weapon skill · '+s.trainedSkill+' trained + '+s.racialSkill+' racial = <b>'+s.effectiveSkill+' effective</b></p>'+grid([['Strength',s.str],['Dexterity',s.dex],['Constitution',s.con],['Max HP',s.hp],['Armour',s.ac],['HP / tick',s.regen],['Weapon DPS',s.dps],['Melee',fmt(s.melee)+'×'],['Est. DPS',s.output],['Crit chance',fmt(s.crit)+'%'],['Crit damage',fmt(s.critMult)+'×'],['To hit',s.hit],['Bleed chance',fmt(s.bleed)+'%'],['Poison chance',rate(s.poison)],['Disease chance',rate(s.disease)]])+
  '<div class="stats">'+['Bleed','Poison','Disease'].map(name=>'<div><small>'+name+' / tick</small><b data-effect="'+name+'"></b></div>').join('')+'</div>'+
  '<small data-amount></small><details data-ticks><summary>Status damage breakdown</summary>'+
  '<select aria-label="Triggering hit"><option value="normal">Average non-critical hit</option><option value="crit">Average critical hit</option><option value="manual">Enter observed PvP hit</option></select>'+

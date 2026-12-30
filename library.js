@@ -3,7 +3,7 @@ const collection=[{
  slug:'venombleeder',
  summary:'Twinfang combines poison and bleed with an overshield from Toxic Shell.',
  build:{
-  name:'VenomBleeder',race:'Komodan',level:100,skill:100,str:100,dex:93,con:30,
+  name:'VenomBleeder',race:'Komodan',level:100,skill:110,str:100,dex:93,con:30,
   description:'Twinfang deals poison damage, and Toxic Shell turns that damage into an overshield. Lethal Toxins boosts poison damage and the chance to inflict poison.\n\nKeep 100 trained Strength to unlock bleed. Three copies of Garrote and the Hemorrhaging keystone increase bleed chance, giving you a second source of damage against opponents who resist poison. Reducing your poison damage also reduces the shield you generate.',
   gear:[
    ['w842','Lethal Toxins','Hemorrhaging'],
@@ -32,7 +32,7 @@ if(!entry){
  const b=entry.build;
  document.title=b.name+' · PvP builds · Rogue Atlas';
  root.innerHTML='<a class="browse" href="library.html">← Public builds</a><div class="title"><h1></h1><a class="gold" id="edit">Edit a copy</a></div>'+
- '<div class="layout"><div><section class="intro">'+heading(b)+'<p id="summary"></p><div class="trained">Base stats &nbsp; · &nbsp; STR '+b.str+' &nbsp; DEX '+b.dex+' &nbsp; CON '+b.con+' &nbsp; Skill '+b.skill+'</div></section>'+
+ '<div class="layout"><div><section class="intro">'+heading(b)+'<p id="summary"></p><div class="trained">Base stats &nbsp; · &nbsp; STR '+b.str+' &nbsp; DEX '+b.dex+' &nbsp; CON '+b.con+' &nbsp; Trained skill '+b.skill+'</div></section>'+
  '<section><h2>Equipment</h2>'+b.gear.map(x=>{
   const item=pvp.items.get(x.code);
   return '<article class="piece"><small>'+item.slot+' · '+pvp.rarities[x.rarity]+'</small><h3>'+item.name+'</h3>'+

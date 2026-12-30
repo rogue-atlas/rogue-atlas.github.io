@@ -1407,4 +1407,4 @@ function calc(){let w=calcArms.find(w=>w[0]==$('weapon').value),m=mons[$('mob').
 $('result').innerHTML=(!t||l<1||h>100||u>100||fields.some((_,i)=>!$('f'+i).value||+$('f'+i).value<0))?'<p>Enter non-negative values, positive time and level, and percentages up to 100 for hit rate and uptime.</p>':'<div class="numbers">'+fmt(xp)+' estimated XP/h</div><p>Skill required '+w[3]+' · Melee ×'+f.toFixed(2)+' · Element ×'+v+' · Gap −'+(g*100).toFixed(1)+'%<br>'+hit.toFixed(1)+' damage per landed hit · '+hits+' hits per kill</p><div class="numbers">'+fmt(x*60/t)+' measured XP/h</div>'}
 $('body').oninput=calc;calc()};
 initView();
-</script><script src="pvp-data.js?v=1"></script><script src="catalog.js?v=2"></script><script src="build-import.js?v=7"></script></html>
+</script><script src="pvp-data.js?v=1"></script><script src="catalog.js?v=3"></script><script src="build-import.js?v=7"></script></html>
