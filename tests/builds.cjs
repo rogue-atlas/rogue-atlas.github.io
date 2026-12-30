@@ -111,7 +111,7 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   assert.equal(await page.evaluate(()=>pvp.encode(build)),snapshot);
   assert.equal(await page.inputValue('#description'),'Poison & bleed\n<test> description');
   await page.goto(new URL('library.html',url).href);
-  await page.click('.feature');await page.waitForSelector('#edit');
+  await page.click('.feature[href$="=venombleeder"]');await page.waitForSelector('#edit');
   assert.equal(await page.locator('.piece').count(),7);
   assert.match(await page.textContent('#stats'),/Poison chance53%/);
   await page.click('[data-ticks] summary');
@@ -170,6 +170,18 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
    assert.equal(await page.locator('#buildItems .buildItem').count(),7);
    assert.ok((await page.innerText('#buildStops')).includes('Garrote'));
   }
+  await page.goto(new URL('library.html?build=the-finisher',url).href);
+  await checkPanel();
+  assert.equal(await page.textContent('h1'),'The Finisher');
+  assert.equal(await page.locator('.piece').count(),7);
+  assert.match(await page.textContent('#stats'),/Disease chance21%/);
+  assert.match(await page.textContent('#stats'),/Poison chance15%/);
+  await page.click('#edit');await page.waitForSelector('#slot0');
+  const copy=await page.evaluate(()=>build);
+  assert.deepEqual({...copy,description:''},{"name":"The Finisher","description":"","race":"Human","level":100,"skill":100,"str":5,"dex":50,"con":168,"gear":[{"code":"w285","rarity":4,"perk":"Juggernaut","tier":3,"mastery":5,"key":"Precision","str":5,"dex":6,"con":7},{"code":"a231","rarity":4,"perk":"Juggernaut","tier":3,"mastery":5,"key":"Brutality","str":4,"dex":7,"con":10},{"code":"a35","rarity":4,"perk":"Bloodthirster","tier":3,"mastery":5,"key":"Vitality","str":5,"dex":6,"con":7},{"code":"a827","rarity":4,"perk":"Bloodthirster","tier":3,"mastery":5,"key":"Relentless","str":6,"dex":7,"con":6},{"code":"a616","rarity":4,"perk":"Bloodthirster","tier":3,"mastery":5,"key":"Vampiric","str":7,"dex":5,"con":7},{"code":"a437","rarity":4,"perk":"Desperation","tier":3,"mastery":5,"key":"Regeneration","str":6,"dex":5,"con":7},{"code":"a1034","rarity":3,"perk":"Bloodlust","tier":3,"mastery":5,"key":"Fortification","str":5,"dex":6,"con":7}]});
+  await page.click('#plan');await page.waitForSelector('#buildItems .buildItem');
+  assert.equal(await page.inputValue('#family'),'Sword');
+  assert.equal(await page.locator('#buildItems .buildItem').count(),7);
   assert.deepEqual(errors,[]);
   console.log(count+' items checked. PvP stats, limits, saving, sharing and round trip passed.');
  }finally{await browser.close()}
