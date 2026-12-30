@@ -99,9 +99,65 @@ const bladePlan=(()=>{
   const home=dest===F?iceSites:dest===K?keepSites:[B,H].includes(dest)?fireSites:{};
   return home[n]?.[0]||([A,N].includes(dest)?latePin(n):null)||cryptPins[n]||poisonPins[n]||fireSites[n]?.[0]||iceSites[n]?.[0]||keepSites[n]?.[0]||latePin(n);
  }
+ // Levels 40–59. The first group is the progression objective for the
+ // stage. Keep earlier farms and faster, higher-risk sources selectable.
+ const late=i=>i>=7&&i<=10;
+ const scales='Blightscale',venom='Venomdrake',spark='Sparkscale',cinder='Cinderdrake',bad='Hellfiend',diver='Icehand';
+ const thief='Thieves Dagger',dark='Dagger of Rage',toxin='Venomblade';
+ const paths={
+  [A]:[[eye,scales],[scales,eye],[scales,black],[black,scales],[knight,diver]],
+  [N]:[[scales,eye,'Lich'],[scales,'Lich'],[black,scales,'Lich'],[black,knight],[knight,'Phantom']],
+  [T]:[[venom],[venom,green],[green,'Hivemind'],[green,'Hivemind'],['Hydra']],
+  [K]:[[spark,venom],[spark,venom],[blue,spark],[blue,guard],[guard]],
+  [F]:[['Ice Golem','Frost Giant'],[ice,'Ice Golem'],[devil,'Risen Frost',red],[yeti,red,devil],[diver]],
+  [H]:[[cinder,bad,'Minion'],[bad,ice,cinder],[devil,red,bad],[red,yeti,'Demon'],['Demon','Infernal']],
+  [B]:[[bad,cinder,'Minion'],[bad,cinder,ice],[bad,devil,red],[red,'Infernal',yeti],['Infernal','Demon']]
+ };
+ function lateCamps(i,d){
+  const j=i-7,p=paths[d],list=[...p[j],...p[j+1],...p[Math.max(0,j-1)]];
+  if(i<=8)list.push('Golem',giants,eye);
+  if([A,N].includes(d))list.push(black,'Lich',eye,scales);
+  if([T,K].includes(d))list.push(venom,green,i>=9?black:spark);
+  if([H,B].includes(d))list.push('Lich',ice,devil,red,bad);
+  if(d===F)list.push(bad,red,ice);
+  if(i>=9&&[H,B,F].includes(d))list.push(diver);
+  if(i>=10&&[K,T].includes(d))list.push('Infernal');
+  return [...new Set(list)];
+ }
+ const estimate=l=>65+(l-40);
+ // Use the two relevant matchups separately. A good boss weapon can be
+ // resisted by the monsters that supply the armour for that same boss.
+ const farmTarget=d=>({[A]:black,[N]:black,[K]:spark,[T]:venom,[F]:ice,[H]:bad,[B]:bad})[d];
+ function lateGain(t,state){
+  const d=goal.value,held=state.weapon;
+  if(t[2]<50||t[2]>100||held?.[0]===t[0])return 0;
+  const base=held?dps(held):estimate(state.level);
+  const gain=m=>dps(t)*mult(m,t[4])/(base*mult(m,state.element))-1;
+  const farm=farmTarget(d);
+  const best=Math.max(gain(mons[farm]),gain(mons[area[2]]));
+  if(best<.025)return 0;
+  const early=!held&&t[2]<state.level+15 ? .55 : 1;
+  return early*(.8+Math.min(2,best*5))*(tracks[d].includes(t[0])?1.35:1);
+ }
+ function kitWeight(name){
+  if(kits[goal.value][0].includes(name))return 3.2;
+  if(([H,B].includes(goal.value)&&['Iceburst Amulet','Rune Leggings'].includes(name))||
+     (goal.value===F&&['Bottled Fire','Heart of Ice Amulet'].includes(name))||
+     (goal.value===K&&name==='Anti-Shock Collar'))return 1.6;
+  return 0;
+ }
+ function routeWeight(n,i){
+  const p=paths[goal.value],j=i-7;
+  if(gearFirst()&&p[j+1].includes(n))return 1.15;
+  if(p[j].includes(n))return 1;
+  if(p[j+1].includes(n))return .45;
+  if(p[j-1]?.includes(n))return .55;
+  return 0;
+ }
  function order(i){
   const dest=goal.value,held=huntPlan.weapon(i)?.[0];
   if(middle(i))return midCamps(i,dest);
+  if(late(i))return lateCamps(i,dest);
   const list=lines[dest][i-5];
   let first=gearFirst()?fast[dest][i-5]:list[0];
   const options=[first,...list];
@@ -195,6 +251,7 @@ const bladePlan=(()=>{
  function sort(ws,as,n,i){
   const d=goal.value,held=i<3?openingPlan.weapon(i):huntPlan.weapon(i),boss=mons[area[2]];
   const value=t=>{
+   if(late(i))return lateGain(t,huntPlan.profileAt(i))*100+dps(t)/100;
    const weighted=dps(t)*mult(boss,t[4]);
    const early=i<=2&&t[0]===poison?25:i<=4&&[acid,fire].includes(t[0])?14:0;
    return early+(i>=5&&tracks[d].includes(t[0])?15:0)+weighted-(held?.[0]===t[0]?150:0);
@@ -231,7 +288,7 @@ const bladePlan=(()=>{
   const m=pack(n);
   const perkNames=[...new Set(m.flatMap(t=>mons[t].perks))].filter(p=>[area[0],'Executioner','Vampirism','Toxic Shell','Garrote','Lethal Toxins','Knowledge','Beastslayer','Consecration','Venomshock','Antacid','Nether Shield','Hazmat','Antitoxin','Lightning Field','Demon Blood','Frozen Heart','Iceshatter','Demonsbane'].includes(p));
   const specials=Object.entries(runeSources).filter(([,who])=>m.some(t=>who.includes(t)));
-  const local=middle(i)?({Yeti:'Fire gains 30% on this mix. Collect Ice Crystals for Frostgrave and keep a cold blade for Hell or Badlands.',Nightmare:'Cold gains 30%. Fire loses 30%.',Dretch:'The fire and acid mix favours cold over fire.',Centaur:'Poison and disease gain 25% on both types.',Golem:'Cold gains 15% on giants. Bank Executioner for humanoids and giants.','Orc Wizard':'Poison and disease gain 25% across the camp. Wizards also supply Knowledge.'})[n]:null;
+  const local=(middle(i)||late(i))?({Minion:'Both demons favour cold. Only Minions reach Cold Iron Knife and Demon Blood.',Cinderdrake:'Cold gains 30% throughout. Cinderdrakes reach Energized Power Hilt. Phoenix reaches Cold Iron Knife.',Hellfiend:'Infernal reaches Grips of Winter and Rune Shield. Hellfiends and Horned Devils supply Demon Blood.', 'Ice Golem':'Bank Ice Crystals and Frozen Heart. Ice Dragons reach Energized Power Hilt.', 'Frost Giant':'Collect Frozen Heart and crystal leggings. Switch to Ice Dragons for Demonsbane.', 'Risen Frost':'Risen Frost supplies Frozen Heart. Ice Devils reach Dagger of Rage and Venomblade.',Yeti:'Fire gains 30% on this mix. Collect Ice Crystals for Frostgrave and keep a cold blade for Hell or Badlands.',Nightmare:'Cold gains 30%. Fire loses 30%.',Dretch:'The fire and acid mix favours cold over fire.',Centaur:'Poison and disease gain 25% on both types.',Golem:'Cold gains 15% on giants. Bank Executioner for humanoids and giants.','Orc Wizard':'Poison and disease gain 25% across the camp. Wizards also supply Knowledge.'})[n]:null;
   return '<p>'+(local||advice[n]||fallback)+'</p>'+perkNames.map(p=>'<div class="sub"><b>'+p+' tatters</b> · '+m.filter(t=>mons[t].perks.includes(p)).join(', ')+'</div>').join('')+specials.map(([item,who])=>'<div class="sub"><b>'+item+'</b> · '+m.filter(t=>who.includes(t)).join(', ')+'</div>').join('');
  }
  function midReport(n,i){
@@ -269,13 +326,42 @@ const bladePlan=(()=>{
    '<details><summary>Compare camps · '+(name||'Estimated blade')+'</summary><div class="pad"><p>Eligible kills per 100,000 damage in order · Twisted Dagger / Dagger of Dread / Cold Iron Knife. A roll means eligibility only. Actual drop rates vary.</p>'+table+
    '<small>One kill per mapped type at level '+levels[i]+'. DPS includes element, damage perks and level penalties before stats and downtime. Ranking also weighs travel, competition, party size, equipment and your priority.</small></div></details>';
  }
+ const exits={
+  [A]:['Finish Beastslayer, Antacid and Corrosion Protector on Horrors. Move to Blightscales for Vampirism and scales.','Prioritise Black Dragon Armor. Keep Rage alternatives for the other slots. Hunt Black Dragons for Dagger of Rage, then take dark damage into the Keep.'],
+  [N]:['Collect Antacid and scales. Detour to Liches for Hazmat and Knowledge before the disease packs.','Black Dragons combine scales, Consecration and Dagger of Divinity. Move into the Knight mix for Death’s Hand of Fury drop once acid and disease are covered.'],
+  [T]:['Venomdrakes supply Venomshock. Wyrmlings supply Antitoxin. Keep Twisted or Dread until a stronger poison-beast matchup drops.','Prioritise Green Dragon scales for the chest and shield. Move into the Hivemind mix for more Venomshock, then Hydra for Hand of Fury.'],
+  [K]:['Collect Venomshock on Venomdrakes and Lightning Field on Sparkscales. Bank 113 blue scales for the shield if needed.','Blue Dragons add Grips of Winter. Move to the garrison for Banished armour, Anti-Shock Collar from Soldiers and Shadowfang from Knights.'],
+  [F]:['Collect Frozen Heart and Ice Crystals. Reach Ice Devils for Venomblade or Dagger of Rage. Both beat Cold Iron Knife on ice.','Red Dragons supply Bottled Fire and Iceshatter. Skip the detour if fire conversion and perk needs are covered. Icehand can drop Hand of Fury.'],
+  [H]:['Collect Demon Blood and Rune Shield in the Hellfiend mix. Ice Dragons and Devils supply Demonsbane. Carry a second blade for ice.','Red Dragons offer scales and Grips of Winter. Enter Main Hell for Rune Leggings and Rune Lord’s Robe from Hell Spawn before Lava.'],
+  [B]:['Hellfiends and Horned Devils supply Demon Blood. Use the ice detour for Demonsbane and Liches for Hazmat.','After red scales and Grips of Winter, shift to the Infernal mix for Rune Shield, Hazmat and Rune Lord’s Robe. Main Hell is optional for Rune Leggings.']
+ };
+ function lateReport(n,i){
+  const d=goal.value,state=huntPlan.profileAt(i),list=huntPlan.camps(i);
+  const chosen=list.find(t=>t.n===n),held=state.weapon;
+  const match=farmTarget(d);
+  const enemy=mons[match],boss=mons[area[2]],base=chosen.baseDps;
+  const vs=(m,t)=>t?dps(t)*mult(m,t[4]):base*mult(m,state.element);
+  const gain=t=>Math.max(vs(enemy,t)/vs(enemy),vs(boss,t)/vs(boss));
+  const picks=weapons.filter(t=>lateGain(t,state)>0&&sources(n,t[2]).length).sort((a,b)=>gain(b)-gain(a));
+  const best=picks[0];
+  const delta=(k,t)=>'<br>'+k+' · '+vs(mons[k]).toFixed(1)+' → '+vs(mons[k],t).toFixed(1)+' DPS';
+  const swap=best&&[match,area[2]].find(k=>vs(mons[k],best)<vs(mons[k]));
+  const change=best?'<b>'+best[0]+'</b> · skill '+best[3]+' · '+sources(n,best[2]).join(', ')+delta(match,best)+delta(area[2],best)+(swap&&held?'<br>Keep '+held[0]+' for '+swap+'.':''):'No clear blade upgrade here for '+match+' or '+area[2]+'. Prioritise missing gear and perks.';
+  const clear=Math.max(...pack(n).map(k=>mons[k].lv))-20;
+  const rows=list.map((t,j)=>{
+   const blade=t.loot.find(x=>w(x.name)),kit=t.loot.find(x=>!w(x.name));
+   return '<div class="alt"><b>#'+(j+1)+' '+camp(t.n)+(t.n===n?' · selected':'')+(t.busy?' · contested':'')+'</b><p>'+(t.baseDps*t.hit).toFixed(1)+' DPS · '+Math.round(t.pressure)+' incoming · '+Math.ceil(t.seconds)+'s travel</p><small>'+[blade,kit].filter(Boolean).map(x=>x.name+' from '+x.yes.join(', ')).join(' · ')+'</small></div>';
+  }).join('');
+  return '<div class="pad"><b class="gold">'+(gearFirst()?'Gear first':'XP first')+' · '+d+'</b><p>'+change+'</p><small>'+(clear>levels[i]?'Level penalties end at '+clear+'. ':'No level penalty here. ')+'Weapon comparison uses native drops and your current element before stats or perks.</small><p>'+exits[d][i<9?0:1]+'</p></div>'+
+   '<details><summary>Compare camps · '+(held?.[0]||base+' DPS estimate')+'</summary><div class="pad">'+rows+'<small>One kill per mapped type. Damage includes level penalties and equipped damage perks before stats. Incoming DPS is before armour. Eligibility uses ±5 item levels. Respawns and exact drop chances are unknown.</small></div></details>';
+ }
  function compare(n,i){
   if(i<2)return '';
-  const candidates=i===2?['Magic Golden Dagger','Royal Dagger',poison,'Magic Crystal Knife']:middle(i)?[poison,fire,'Magic Crystal Dagger',acid,disease,cold]:tracks[goal.value];
+  const candidates=i===2?['Magic Golden Dagger','Royal Dagger',poison,'Magic Crystal Knife']:middle(i)?[poison,fire,'Magic Crystal Dagger',acid,disease,cold]:late(i)?[acid,disease,cold,thief,power,dark,toxin,grips,holy,...tracks[goal.value]]:tracks[goal.value];
   const equipped=i<3?openingPlan.weapon(i):huntPlan.weapon(i);
   const options=[...new Set([equipped?.[0],...candidates].filter(Boolean))].map(w).filter(Boolean);
   const hits=options.map(t=>[t,model20(n,t,levels[i]).output]).sort((a,b)=>b[1]-a[1]);
-  return (middle(i)?midReport(n,i):'')+'<details><summary>Compare Small Blades at this camp</summary><div class="pad">'+hits.map(([t,r])=>'<div class="member"><b>'+t[0]+(equipped?.[0]===t[0]?' · selected':'')+'</b><small>'+r.toFixed(1)+' DPS · '+(t[4]||'Physical')+' · Skill '+t[3]+'</small></div>').join('')+'<small>One kill of each mapped type at level '+levels[i]+'. Native element and level penalty only. These are weapons to bring, including future upgrades.</small></div></details>';
+  return (middle(i)?midReport(n,i):late(i)?lateReport(n,i):'')+'<details><summary>Compare Small Blades at this camp</summary><div class="pad">'+hits.map(([t,r])=>'<div class="member"><b>'+t[0]+(equipped?.[0]===t[0]?' · selected':'')+'</b><small>'+r.toFixed(1)+' DPS · '+(t[4]||'Physical')+' · Skill '+t[3]+'</small></div>').join('')+'<small>One kill of each mapped type at level '+levels[i]+'. Native element and level penalty only. These are weapons to bring, including future upgrades.</small></div></details>';
  }
  function stepKit(i){
   if(i<3)return '';
@@ -289,5 +375,5 @@ const bladePlan=(()=>{
  function firstUpgrade(name){
   return [poison,fire,acid,disease,cold,'Royal Dagger','Magic Crystal Dagger','Magic Crystal Knife'].includes(name);
  }
- return {middle,upgrade,earlyText,site,order,extend,prep,finish,sort,opportunities,guide,compare,stepKit,brief:()=>briefs[goal.value],targets:()=>tracks[goal.value].map(w),firstUpgrade};
+ return {late,estimate,lateGain,kitWeight,routeWeight,middle,upgrade,earlyText,site,order,extend,prep,finish,sort,opportunities,guide,compare,stepKit,brief:()=>briefs[goal.value],targets:()=>tracks[goal.value].map(w),firstUpgrade};
 })();
