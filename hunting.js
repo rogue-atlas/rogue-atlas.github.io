@@ -205,6 +205,8 @@ const huntPlan=(()=>{
  function travel(a,b){
   if(!a||!b)return 0;
   const cfg=openingPlan.settings,from=point(a),to=point(b);
+  const path=travelPlan.trip(from,to,cfg);
+  if(path)return path.seconds;
   const underground=p=>p[0]>=4096;
   const projected=p=>[p[0]%4096,p[1]];
   const x=projected(from),y=projected(to);
@@ -238,7 +240,7 @@ const huntPlan=(()=>{
    }
    if(guided()&&i===4&&stats[i].weapon?.[0]==='Energy Trident')options.push('Storm Giant');
    if(i>=5)options=routeGoals.candidates(options,stats[i]);
-   options=uniqueCamps(options);
+   options=uniqueCamps(options.concat(travelPlan.candidates(levels[i],gearFirst())));
    const wanted=targets(i,stats[i]);
    const list=options.map((n,j)=>measure(n,i,j,stats[i],wanted));
    const maxRate=Math.max(...list.map(t=>t.rate));
@@ -294,6 +296,7 @@ const huntPlan=(()=>{
   if(frostRoute())spearPayoff();
  }
  function summary(){
+  travelPlan.overview();
   const route=rows.slice(3).map((list,k)=>[k+3,picks[k+3]||list[0]]);
   $('huntPath').innerHTML=route.map(([i,n])=>'<a href="#s'+i+'"><b>'+levels[i]+'</b> '+escape(routeGoals.transition(i,n)?.label||camp(n))+(picks[i]?' · pinned':'')+'</a>').join('')+(abyss()?'<a href="#destinationStep"><b>'+keepStart()+'</b> Abyss Keep</a>':'');
   $('modeHint').hidden=true;

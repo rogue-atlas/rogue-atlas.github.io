@@ -12,19 +12,21 @@ const openingPlan=(()=>{
  starts.northFire=tenCamps.northFire=[[3672,2264],'North Krythan · Hounds & Imps','Stay on Krythan for item 25–35 drops. Pirates are the local poison follow-up. Use the portal for Death Tyrants or Cyclops.'];
  nearest.northFire={...nearest.earlyPirate,Pirate:[3464,2872]};
  const first=['jeel','local','animals','nk','parian','west','garnea','zon','jeelBand','kband','northBand','east','shoreBand'];
- const mid=[...new Set([...Object.keys(middle),...first])],last=Object.keys(tenCamps);
+ const mid=[...new Set([...Object.keys(middle),...first,...travelPlan.candidates(5,false)])],last=Object.keys(tenCamps);
  const stages=[first,mid,last],busy=new Set(),locks={},aliases={hellpair:'southFire',earlyeye:'ethera',northPair:'northFire',westPair:'westEye'};
  const pin=n=>aliases[n]||n;
- const region=n=>!n?4:tenCamps[n]?(['northFire','earlyPirate'].includes(n)?4:1):starts[n][2]||4;
+ const region=n=>!n?4:tenCamps[n]?(['northFire','earlyPirate','cave7944_2520'].includes(n)?4:1):starts[n][2]||4;
  const settings={speed:4,hop:8,swap:1.5,lost:40};
  let drop5='',drop10='',familyId='',ranked=[],selected,examples=[],metrics=[],ordered,weaponAt=[];
  const number=x=>Math.round(x).toLocaleString('en-GB');
  const minutes=s=>Math.round(s)<60?number(s)+'s':Math.floor(Math.round(s)/60)+'m '+Math.round(s)%60+'s';
  function trip(a,b,to=point(b),v=region(b)){
   const from=a?point(a):hubs[0],u=region(a);
+  const path=travelPlan.trip(from,to,settings);
+  if(path)return path;
   const portals=u===v?0:Math.min(Math.abs(u-v),4-Math.abs(u-v));
   const tiles=portals?distance(from,hubs[u])+distance(hubs[v],to):distance(from,to);
-  return {tiles,portals,seconds:tiles/settings.speed+portals*settings.hop};
+  return {tiles,portals,seconds:tiles/settings.speed+portals*settings.hop,estimated:true};
  }
  function nextLeg(n){
   if(!guided()&&!blades())return null;
@@ -103,7 +105,7 @@ const openingPlan=(()=>{
  }
  function note(i,n){
   const c=metrics[i][n],leg=trip(i?selected.ids[i-1]:null,n);
-  return '<div class="openNote"><b>'+(leg.tiles?minutes(leg.seconds)+' travel · '+leg.tiles+' tiles'+(leg.portals?' · '+leg.portals+' portal hops':''):'Stay at this spawn')+'</b>'+(c.wait?' <span class="warn">Contested · '+settings.lost+'% downtime</span>':'')+'<br><small>'+number(c.hp)+' average HP · '+c.raw.toFixed(1)+' raw incoming DPS · '+(c.chances.length?c.chances.map(x=>'Item '+x.l+' ≈ '+number(x.count)).join(' / ')+' eligible kills':'No higher base DPS target in this tier')+'</small></div>';
+  return '<div class="openNote"><b>'+(leg.tiles?(leg.estimated?'Estimated ':'')+minutes(leg.seconds)+' travel · '+leg.tiles+' tiles'+(leg.portals?' · '+leg.portals+' transitions':''):'Stay at this spawn')+'</b>'+(c.wait?' <span class="warn">Contested · '+settings.lost+'% downtime</span>':'')+'<br><small>'+number(c.hp)+' average HP · '+c.raw.toFixed(1)+' raw incoming DPS · '+(c.chances.length?c.chances.map(x=>'Item '+x.l+' ≈ '+number(x.count)).join(' / ')+' eligible kills':'No higher base DPS target in this tier')+'</small></div>';
  }
  function itineraryLine(r){
   return r.ids.map((n,i)=>'<div><small>Level '+['1–4','5–9','10–19'][i]+'</small><b>'+camp(n)+'</b><small>'+ (r.legs[i].tiles?minutes(r.legs[i].seconds)+' travel':'Stay here')+(busy.has(pin(n))?' · contested':'')+(locks[i]===n?' · pinned':'')+'</small></div>').join('');

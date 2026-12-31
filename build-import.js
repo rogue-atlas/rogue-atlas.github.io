@@ -59,6 +59,11 @@ function decode(link){
 const {named,materials,saved}=dropSources;
 let build=[],owned=new Set(),applied=new Set(),familyNotice='';
 const spots=Object.entries(data.spots).map(([names,point])=>({members:names.split('|'),point}));
+for(const id of travelPlan.ids)spots.push({members:pack(id),point:point(id)});
+function approachPath(i,pt){
+ const from=i?point(picks[i-1]||rows[i-1][0]):hubs[0];
+ return travelPlan.trip(from,pt,openingPlan.settings);
+}
 function needs(){
  const targets=new Map();
  function add(label,names,amount=0,lv=0){
@@ -160,7 +165,9 @@ function itinerary(tasks){
    const overlap=hits.reduce((s,h)=>s+h.who.length/c.members.length,0);
    const fit=hits.reduce((s,h)=>s+(h.t.lv?Math.min(...h.who.map(n=>Math.abs(lv(n)-h.t.lv))):0),0);
    const bossDetour=high>100&&target<=100?5:0;
-   const score=hits.length*4-bossDetour+overlap+(c.main?4:c.n?1.6:0)-Math.max(0,aim-end)*.32-Math.max(0,at-aim)*(gearFirst()?.16:.045)-gap*(gearFirst()?2:8)-fit*.09;
+   const path=approachPath(i,c.point);
+   const travelCost=path?Math.min(1.5,path.seconds/600):c.point[0]>=4096?3:0.8;
+   const score=hits.length*4-bossDetour-travelCost+overlap+(c.main?4:c.n?1.6:0)-Math.max(0,aim-end)*.32-Math.max(0,at-aim)*(gearFirst()?.16:.045)-gap*(gearFirst()?2:8)-fit*.09;
    if(!best||score>best.score)best={...c,score,hits,i,aim,high};
   }
   if(!best){missing.push(...open);break}
@@ -226,7 +233,8 @@ function show(){
   const type=dragonTrip?'Detour':s.main?'On route':s.n?'Alternative':'Detour';
   const hit=s.hits.map(({t,who})=>'<div><b>'+esc(t.text)+'</b> · '+esc(t.label==='Ice Crystal'&&!saved.has(t.label)?'WWL area':who.join(', '))+'</div>').join('');
   const tripNote=dragonTrip?'<small>Return to Toxicum once you have '+esc(s.hits.map(h=>h.t.text).join(' and '))+'.'+(s.hits.some(h=>key(h.t.label)==='garrote tatters')?' Blue Dragons also drop Garrote tatters.':'')+'</small>':'';
-  const line='<div class="cap">'+type+' · Level '+levels[s.i]+'–'+stageLast(s.i)+'</div><b class="gold">'+esc(title)+'</b> '+map(s.point,'')+hit+tripNote;
+  const access=s.point[0]>=4096?travelPlan.directions(approachPath(s.i,s.point),s.point):'';
+  const line='<div class="cap">'+type+' · Level '+levels[s.i]+'–'+stageLast(s.i)+'</div><b class="gold">'+esc(title)+'</b> '+map(s.point,'')+hit+tripNote+access;
   const stage=byId('s'+s.i);
   stage.querySelector('.card .pad').insertAdjacentHTML('afterbegin','<div class="buildStop crystal"><small>Imported build</small>'+line+'</div>');
   return '<div class="alt">'+line+'<small>'+esc(s.members.map(n=>n+' '+(data.monsters[n]?.[0]||mons[n]?.lv||'')).join(' · '))+'</small><div class="row"><a href="#s'+s.i+'">View stage ↓</a>'+(s.n&&!s.main?'<button class="mini" data-use="'+s.i+'" data-row="'+rows[s.i].indexOf(s.n)+'">Use this camp</button>':'')+'</div></div>';
