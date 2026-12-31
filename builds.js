@@ -41,7 +41,7 @@ function render(){
  pvp.slots.forEach((_,i)=>drawSlot(i));refresh();
 }
 function dirty(){
- el('notice').textContent='Unsaved changes · Save by name or copy a link.';
+ el('notice').textContent=document.querySelector('main.editing')?'Unsaved changes · Save to update the existing build.':'Unsaved changes · Save by name or copy a link.';
  el('link').hidden=true;
  refresh();
 }

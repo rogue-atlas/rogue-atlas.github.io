@@ -29,18 +29,72 @@ const atlasAdmin=(()=>{
   sessionStorage.setItem(key,JSON.stringify(session));
   expiry=setTimeout(()=>{clear();if(document.getElementById('library'))location.reload();else draw()},session.until-Date.now());
  }
+ const editSlug=document.getElementById('slots')&&new URLSearchParams(location.search).get('edit');
+ let loaded=null;
+ async function editBuild(){
+  const main=document.querySelector('main'),status=document.getElementById('editStatus');
+  main.hidden=true;
+  status.hidden=false;
+  if(!admin){status.textContent='Sign in as an admin to edit this build.';return}
+  if(!validSlug(editSlug)){status.textContent='Invalid build address.';return}
+  status.textContent='Loading build…';
+  try{
+   if(!loaded){
+    const [row]=await request('/rest/v1/atlas_builds?select=slug,summary,build,published&slug=eq.'+editSlug);
+    if(!admin)return;
+    const original=row&&pvp.decode(pvp.encode(row.build));
+    if(!original)throw Error('Build unavailable.');
+    loaded=row;
+    build=original;
+    render();
+    main.classList.add('editing');
+    document.title='Edit '+build.name+' · Rogue Atlas';
+    main.querySelector('h1').textContent='Edit build';
+    main.querySelector('.kicker').textContent='Admin · '+(row.published?'Public':'Hidden')+' · '+editSlug;
+    const back='library.html?build='+editSlug;
+    const toolbar=main.querySelector('.toolbar');
+    el('saved').closest('label').remove();
+    el('save').remove();el('new').remove();el('share').remove();
+    toolbar.insertAdjacentHTML('beforeend','<button class="gold" id="saveChanges">Save changes</button><a id="cancelEdit">Cancel</a>');
+    el('cancelEdit').href=back;
+    main.querySelector('.description').insertAdjacentHTML('beforebegin','<label class="description">Library summary<input id="editSummary" maxlength="200"></label>');
+    el('editSummary').value=row.summary;
+    el('editSummary').oninput=dirty;
+    el('notice').textContent='Saving updates the existing build. Its link and visibility stay the same.';
+    el('saveChanges').onclick=async()=>{
+     const btn=el('saveChanges'),copy=pvp.decode(pvp.encode(build));
+     copy.name=copy.name.trim();
+     if(!copy.name||!copy.gear.some(Boolean)){el('notice').textContent='Enter a name and select equipment.';return}
+     const summary=el('editSummary').value.trim()||copy.description.split('\n')[0].slice(0,180);
+     btn.disabled=true;
+     main.inert=true;
+     el('notice').textContent='Saving changes…';
+     try{
+      const [latest]=await request('/rest/v1/atlas_builds?select=slug,summary,build,published&slug=eq.'+editSlug);
+      if(!latest||latest.summary!==loaded.summary||latest.published!==loaded.published||JSON.stringify(latest.build)!==JSON.stringify(loaded.build))throw Error('This build changed elsewhere. Reload before saving.');
+      await change(editSlug,{build:copy,summary});
+      location.replace(back);
+     }catch(err){el('notice').textContent=err.message;main.inert=false;btn.disabled=false}
+    };
+   }
+   status.hidden=true;main.hidden=false;
+  }catch(err){status.textContent=err.message}
+ }
  function draw(){
   const bar=document.getElementById('adminBar');
-  bar.innerHTML=admin?'<span>Admin</span> <button id="endSession">Sign out</button>':
+  bar.replaceChildren();
+  document.getElementById('account').innerHTML=admin?'<span>Admin</span> <button id="endSession">Sign out</button>':
    '<button id="signIn">Admin sign in</button>';
   if(admin){
    document.getElementById('endSession').onclick=async()=>{
     const access=session.access;
     clear();
+    if(editSlug)document.querySelector('main').hidden=true;
     try{await request('/auth/v1/logout?scope=local','POST',null,access)}catch{}
-    if(document.getElementById('library'))location.reload();else draw();
+    if(editSlug)location.replace('library.html');else if(document.getElementById('library'))location.reload();else draw();
    };
   }else document.getElementById('signIn').onclick=()=>document.getElementById('adminAuth').showModal();
+  if(editSlug)return editBuild();
   if(document.getElementById('slots')&&admin){
    bar.insertAdjacentHTML('beforeend','<button class="gold" id="publishBuild">Publish build</button><span role="status"></span>');
    const btn=document.getElementById('publishBuild');
@@ -69,9 +123,15 @@ const atlasAdmin=(()=>{
  async function init(){
   if(!cfg)return;
   if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfg.url)||!cfg.key.startsWith('sb_publishable_'))throw Error('Invalid library configuration.');
+  document.querySelector('nav').insertAdjacentHTML('beforeend','<div id="account"></div>');
+  if(editSlug){
+   document.querySelector('main').hidden=true;
+   document.querySelector('main').insertAdjacentHTML('beforebegin','<p id="editStatus" role="status">Checking admin access…</p>');
+  }
   document.querySelector('main').insertAdjacentHTML('afterbegin',
    '<div id="adminBar"></div><dialog id="adminAuth"><form><h2>Admin sign in</h2><label>Email<input autocomplete="username" required type="email"></label><label>Password<input autocomplete="current-password" required type="password"></label><p role="alert"></p><button class="gold">Sign in</button> <button type="button">Cancel</button></form></dialog>');
   const dialog=document.getElementById('adminAuth'),form=dialog.querySelector('form');
+  document.body.append(dialog);
   form.querySelector('[type=button]').onclick=()=>dialog.close();
   dialog.onclose=()=>form.reset();
   form.onsubmit=async e=>{
@@ -119,7 +179,10 @@ const atlasAdmin=(()=>{
    try{await change(entry.slug,{published:!entry.published});location.reload()}
    catch(e){alert(e.message);btn.disabled=false}
   };
-  container.append(btn);
+  const edit=document.createElement('a');
+  edit.className='gold';edit.id='adminEdit';edit.textContent='Edit build';
+  edit.href='builds.html?edit='+entry.slug;
+  container.append(edit,btn);
  }
  const ready=init();
  return {ready,list,controls};
