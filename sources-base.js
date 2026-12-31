@@ -1,0 +1,2 @@
+const specialSources={'Werewolf Skin':['Werewolf'],'Vile Sample':['Hell Spawn'],'Anti-Shock Collar':['Banished Soldier'],'Bottled Fire':['Red Dragon'],'Heart of Ice Amulet':['Ice Dragon'],'Corrosion Protector':['Floating Horror'],'Iceburst Amulet':['Ice Devil','Greater Yeti']};
+const runeSources={'Rune Shield':['Demon','Infernal','Hell Spawn','Werewolf'],'Rune Gauntlets':['Demon','Infernal'],'Rune Leggings':['Hell Spawn'],'Rune Helmet':['Balron','Demon Lord'],'Rune Armor':['Balron','Demon Lord'],"Rune Lord's Robe":['Hell Spawn','Balron','Demon Lord']};

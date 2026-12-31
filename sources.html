@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Missing drop sources · Rogue Atlas</title>
+<link rel="stylesheet" href="builds.css?v=6">
+<style>
+#sourceDesk{max-width:900px;margin:auto}
+#filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:24px 0 12px}
+#results{padding:0 18px;margin-top:12px}
+.entry{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;overflow-wrap:anywhere}
+.entry+.entry{border-top:1px solid var(--line)}
+.entry button{flex:none}
+.entry small,#total{color:var(--mint)}
+#editor{color:inherit;background:#101c26;border:1px solid var(--line);border-radius:14px;width:min(490px,94vw);padding:22px}
+#editor::backdrop{background:#03090ecc}
+#editor label{margin:16px 0 5px}
+#editor textarea{background:#0b151f;color:inherit;border:1px solid var(--line);width:100%;border-radius:6px;padding:10px;font:inherit;resize:vertical}
+#choices{max-height:150px;overflow:auto}
+#choices button{width:100%;text-align:left}
+#chips,.actions{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#chips button{color:var(--mint)}
+#resetSource{margin-left:auto;color:#ffad9c}
+#error{color:#ffad9c}
+@media(max-width:700px){#filters{grid-template-columns:1fr 1fr}#filters label:first-child{grid-column:1/-1}}
+</style>
+<header><nav><a class="brand" href="index.html">Rogue Atlas</a><a href="library.html">Builds</a><a href="builds.html">Build creator</a></nav></header>
+<main id="sourceDesk">
+<div class="kicker">Admin · Drop catalogue</div>
+<h1>Missing drop sources</h1>
+<p id="status" role="status">Checking access…</p>
+<div id="desk" hidden>
+<p>Saved sources are public. Imported builds use your monster list in place of level estimates.</p>
+<div id="filters">
+<label>Search<input type="search" placeholder="Item, perk or monster" id="query"></label>
+<label>Show<select id="view"><option>Missing</option><option>Saved</option><option>Level estimates</option><option>Known</option><option>All</option></select></label>
+<label>Category<select id="category"><option>All categories</option></select></label>
+</div>
+<div id="total" role="status"></div><section id="results"></section>
+</div>
+</main>
+<dialog id="editor" aria-labelledby="target"><form id="sourceForm">
+<div class="kicker" id="kind"></div><h2 id="target"></h2><p id="hint"></p>
+<div id="chips"></div>
+<label>Choose monsters<input type="search" id="find" autocomplete="off" placeholder="Type to find a monster" autofocus></label>
+<div id="choices"></div>
+<label for="note">Public source or notes</label>
+<textarea rows="3" maxlength="500" id="note" placeholder="Quest, vendor, crafting instructions or an unmapped monster"></textarea>
+<p id="error" role="alert"></p>
+<div class="actions"><button class="gold">Save source</button><button type="button" id="cancel">Cancel</button><button type="button" id="resetSource">Reset</button></div>
+</form></dialog>
+<script src="build-data.js?v=2"></script><script src="pvp-data.js?v=1"></script><script src="catalog.js?v=4"></script>
+<script src="atlas-config.js?v=1"></script><script src="sources-base.js"></script><script src="sources.js"></script>
+<script src="admin.js?v=4"></script><script src="source-editor.js"></script>
+</html>

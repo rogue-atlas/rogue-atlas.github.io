@@ -15,6 +15,7 @@ const atlasAdmin=(()=>{
   const response=await fetch(cfg.url+path,{method,headers,cache:'no-store',credentials:'omit',redirect:'error',
     body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
   if(!response.ok){
+   if(response.status===409&&path.includes('atlas_sources'))throw Error('Source already added. Refresh before editing.');
    if(response.status===409)throw Error('This build name is already in use. Choose another name.');
    if(response.status===401||response.status===403)throw Error('Access denied. Sign in with an authorised admin account.');
    throw Error('Request failed ('+response.status+'). Check the library before retrying.');
@@ -83,7 +84,7 @@ const atlasAdmin=(()=>{
  function draw(){
   const bar=document.getElementById('adminBar');
   bar.replaceChildren();
-  document.getElementById('account').innerHTML=admin?'<span>Admin</span> <button id="endSession">Sign out</button>':
+  document.getElementById('account').innerHTML=admin?'<a href="sources.html">Drop sources</a> <button id="endSession">Sign out</button>':
    '<button id="signIn">Admin sign in</button>';
   if(admin){
    document.getElementById('endSession').onclick=async()=>{
@@ -94,6 +95,7 @@ const atlasAdmin=(()=>{
     if(editSlug)location.replace('library.html');else if(document.getElementById('library'))location.reload();else draw();
    };
   }else document.getElementById('signIn').onclick=()=>document.getElementById('adminAuth').showModal();
+  if(document.getElementById('sourceDesk'))document.dispatchEvent(new Event('atlas-access'));
   if(editSlug)return editBuild();
   if(document.getElementById('slots')&&admin){
    bar.insertAdjacentHTML('beforeend','<button class="gold" id="publishBuild">Publish build</button><span role="status"></span>');
@@ -207,5 +209,13 @@ const atlasAdmin=(()=>{
   container.append(edit,btn,remove);
  }
  const ready=init();
- return {ready,list,controls};
+ async function saveSource(target,previous,values){
+  if(!admin)throw Error('Admin sign-in required.');
+  const filter=previous?'?'+new URLSearchParams({target:'eq.'+target,revision:'eq.'+previous.revision}):'';
+  const rows=await request('/rest/v1/atlas_sources'+filter,!previous?'POST':values?'PATCH':'DELETE',
+    !previous?{target,...values}:values?{...values,revision:previous.revision+1}:null);
+  if(rows.length!==1)throw Error('Source changed elsewhere. Refresh before saving.');
+  return rows[0];
+ }
+ return {ready,list,controls,saveSource,get authorised(){return admin}};
 })();

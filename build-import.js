@@ -56,26 +56,21 @@ function decode(link){
  if(!entries.length)throw Error('This build has no equipment. Equip items in the Codex, then share again.');
  return entries;
 }
-const materials={
- 'Blue Dragon Scale':['Sparkscale','Blue Dragon'],'Red Dragon Scale':['Red Dragon'],
- 'Black Dragon Scale':['Blightscale','Black Dragon'],'Green Dragon Scale':['Green Dragon'],
- 'Ice Crystal':['Ice Dragon','Ice Devil','Greater Yeti','Frost Giant','Risen Frost','Ice Golem','Frost Troll','Snow Terror']
-};
-const named={...runeSources,...specialSources};
+const {named,materials,saved}=dropSources;
 let build=[],owned=new Set(),applied=new Set(),familyNotice='';
 const spots=Object.entries(data.spots).map(([names,point])=>({members:names.split('|'),point}));
 function needs(){
  const targets=new Map();
  function add(label,names,amount=0,lv=0){
-  if(!targets.has(label))targets.set(label,{label,names,lv,amount:0,copies:0});
+  if(!targets.has(label))targets.set(label,{label,names:saved.get(label)?.monsters??names,lv:saved.has(label)?0:lv,amount:0,copies:0});
   targets.get(label).amount+=amount;
   targets.get(label).copies++;
  }
  build.forEach(({name,item,extra},i)=>{
   if(!owned.has(i)){
    const recipe=item?.[7],lv=item?.[3]||0;
-   if(recipe&&materials[recipe[0]])add(recipe[0],materials[recipe[0]],recipe[1]);
-   else if(/^Banished (Helmet|Leggings|Shield|Gauntlets|Platemail)$/.test(name))add('Banished armour',['Banished Soldier'],1);
+   if(saved.has(name))add(name,[]);
+   else if(recipe&&(materials[recipe[0]]||saved.has(recipe[0])))add(recipe[0],materials[recipe[0]],recipe[1]);
    else if(Object.hasOwn(named,name))add(name,named[name]);
    else if(lv>0)add(name,Object.keys(data.monsters).filter(n=>Math.abs(data.monsters[n][0]-lv)<=5),0,lv);
    else add(name,[]);
@@ -174,7 +169,7 @@ function itinerary(tasks){
  // Collect materials and tatters on earlier primary hunts before a harder mixed camp.
  for(const stop of [...stops]){
   for(const hit of [...stop.hits]){
-   if(!hit.t.amount||hit.t.label==='Banished armour')continue;
+   if(!hit.t.amount)continue;
    const earlier=stages.flat().find(c=>c.main&&c.i<stop.i&&match(c,hit.t).some(n=>lv(n)<=levels[c.i]+(gearFirst()?35:20)));
    if(!earlier)continue;
    let prior=stops.find(s=>s.i===earlier.i&&s.n===earlier.n);
@@ -189,8 +184,10 @@ function itemHint(e){
  const a=e.item;
  if(!a)return 'Unrecognised item · check the Codex';
  const recipe=a[7],fixed=named[e.name];
- const source=recipe&&Object.hasOwn(materials,recipe[0])?recipe[1]+' × '+recipe[0]:Array.isArray(fixed)?fixed.join(' / '):/^Banished (Helmet|Leggings|Shield|Gauntlets|Platemail)$/.test(e.name)?'Castle mobs':a[3]?'Item '+a[3]+' · enemies '+Math.max(1,a[3]-5)+'–'+(a[3]+5):'Source unconfirmed';
- return [source,a[4]?(a[2]==='Weapon'?'Skill ':'Wear at ')+a[4]:'',a[6]?'Innate '+perkText(a[6]):'',recipe&&!Object.hasOwn(materials,recipe[0])?'Recipe option · '+recipe[1]+' × '+recipe[0]:''].filter(Boolean).join(' · ');
+ const material=recipe&&(materials[recipe[0]]||saved.has(recipe[0]));
+ const custom=saved.get(e.name);
+ const source=custom?[custom.monsters.join(' / '),custom.note].filter(Boolean).join(' · '):material?recipe[1]+' × '+recipe[0]:Array.isArray(fixed)?fixed.join(' / '):a[3]?'Item '+a[3]+' · enemies '+Math.max(1,a[3]-5)+'–'+(a[3]+5):'Source unconfirmed';
+ return [source,a[4]?(a[2]==='Weapon'?'Skill ':'Wear at ')+a[4]:'',a[6]?'Innate '+perkText(a[6]):'',recipe&&!material?'Recipe option · '+recipe[1]+' × '+recipe[0]:''].filter(Boolean).join(' · ');
 }
 function perkWarnings(){
  const copies=new Map();
@@ -220,20 +217,21 @@ function show(){
  const tasks=needs(),{stops,missing}=itinerary(tasks);
  const warn=familyNotice||((build.find(e=>e.item?.[5])?.item[5]||family.value)!==family.value?'Weapon family differs from your imported target.':'');
  byId('buildProgress').textContent=owned.size+' / '+build.length+' items acquired · '+applied.size+' / '+build.filter(e=>e.extra).length+' perks applied';
- const mats=tasks.filter(t=>t.amount&&t.label!=='Banished armour');
- byId('buildCosts').innerHTML=mats.map(t=>tag(esc(t.text),'item')).join('')||'<small>No outstanding scale, crystal or tatter requirements.</small>';
+ const mats=tasks.filter(t=>t.amount);
+ byId('buildCosts').innerHTML=mats.map(t=>tag(esc(t.text),'item')).join('')||'<small>No outstanding materials or tatters.</small>';
  byId('buildSummary').textContent=(warn?warn+' ':'')+(tasks.length?goal.value+' · '+(gearFirst()?'Gear first':'XP first')+' · '+stops.length+' suggested stops':'All items and applied perks checked off.');
  byId('buildStops').innerHTML=stops.map(s=>{
   const title=s.n?camp(s.n):[...new Set(s.hits.flatMap(h=>h.who))].join(' / ');
   const dragonTrip=goal.value==='Toxicum'&&s.members.includes('Black Dragon');
   const type=dragonTrip?'Detour':s.main?'On route':s.n?'Alternative':'Detour';
-  const hit=s.hits.map(({t,who})=>'<div><b>'+esc(t.text)+'</b> · '+esc(t.label==='Banished armour'?'Castle mobs':t.label==='Ice Crystal'?'WWL area':who.join(', '))+'</div>').join('');
+  const hit=s.hits.map(({t,who})=>'<div><b>'+esc(t.text)+'</b> · '+esc(t.label==='Ice Crystal'&&!saved.has(t.label)?'WWL area':who.join(', '))+'</div>').join('');
   const tripNote=dragonTrip?'<small>Return to Toxicum once you have '+esc(s.hits.map(h=>h.t.text).join(' and '))+'.'+(s.hits.some(h=>key(h.t.label)==='garrote tatters')?' Blue Dragons also drop Garrote tatters.':'')+'</small>':'';
   const line='<div class="cap">'+type+' · Level '+levels[s.i]+'–'+stageLast(s.i)+'</div><b class="gold">'+esc(title)+'</b> '+map(s.point,'')+hit+tripNote;
   const stage=byId('s'+s.i);
   stage.querySelector('.card .pad').insertAdjacentHTML('afterbegin','<div class="buildStop crystal"><small>Imported build</small>'+line+'</div>');
   return '<div class="alt">'+line+'<small>'+esc(s.members.map(n=>n+' '+(data.monsters[n]?.[0]||mons[n]?.lv||'')).join(' · '))+'</small><div class="row"><a href="#s'+s.i+'">View stage ↓</a>'+(s.n&&!s.main?'<button class="mini" data-use="'+s.i+'" data-row="'+rows[s.i].indexOf(s.n)+'">Use this camp</button>':'')+'</div></div>';
- }).join('')+(missing.length?'<p class="warn">No confirmed mapped source · '+missing.map(t=>esc(t.text)).join(', ')+'</p>':'');
+ }).join('')+missing.map(t=>'<p class="warn">'+esc(t.text)+' · '+esc(t.names.length?t.names.join(', ')+' (unmapped)':saved.get(t.label)?.note?'See source below':'No confirmed mapped source')+'</p>').join('')
+ +tasks.filter(t=>saved.get(t.label)?.note).map(t=>'<p><b>'+esc(t.label)+'</b> · '+esc(saved.get(t.label).note)+'</p>').join('');
 }
 function syncHunts(){
  const items=build.flatMap((t,i)=>owned.has(i)?[{name:t.name,perk:applied.has(i)?t.extra:'',tier:t.tier}]:[]);
@@ -282,6 +280,15 @@ function setCharacter(b){
  byId('libraryLink').href=b?'builds.html'+pvp.encode(b):'library.html';
  if(!b&&location.hash.startsWith('#pvp1='))location.hash='';
 }
+let manualGoal=false;
+goal.addEventListener("change",()=>{manualGoal=true});
+if(location.protocol!=='file:')dropSources.read().then(()=>{
+ if(!build.length||!saved.size)return;
+ recommendation=chooseRoute(needs());
+ if(!manualGoal&&recommendation&&goal.value!==recommendation.name){goal.value=recommendation.name;rebuild()}
+ byId('buildItems').innerHTML=perkWarnings()+checklist();
+ syncHunts();show();
+}).catch(()=>{byId('buildError').textContent='Saved drop sources unavailable. Using built-in data.'});
 const character=pvp.decode(location.hash);
 if(character?.gear.some(Boolean)){
  priorityMode.value=new URLSearchParams(location.search).get('priority')==='gear'?'gear':'xp';
