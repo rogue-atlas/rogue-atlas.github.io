@@ -91,7 +91,7 @@ function bluntData(){
   return name?'Death Tyrant':null;
  }
  function earlyText(n){
-  const hits=early.filter(name=>sources(n,weapons.find(t=>t[0]===name)[2]).length);
+  const hits=early.filter(name=>sources(n,weapons.find(t=>t[0]===name)[2],name).length);
   return (hits.length?'Look for '+hits.join(', ')+'. ':'')+'Poison gains 25% against humanoids but loses 20% on giants. Keep a physical mace for Cyclops.';
  }
  function move(i){

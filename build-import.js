@@ -282,13 +282,34 @@ function setCharacter(b){
 }
 let manualGoal=false;
 goal.addEventListener("change",()=>{manualGoal=true});
-if(location.protocol!=='file:')dropSources.read().then(()=>{
- if(!build.length||!saved.size)return;
- recommendation=chooseRoute(needs());
- if(!manualGoal&&recommendation&&goal.value!==recommendation.name){goal.value=recommendation.name;rebuild()}
- byId('buildItems').innerHTML=perkWarnings()+checklist();
- syncHunts();show();
-}).catch(()=>{byId('buildError').textContent='Saved drop sources unavailable. Using built-in data.'});
+let loading=false,signature='[]';
+async function refreshSources(){
+ if(loading)return;
+ loading=true;
+ try{await dropSources.read()}
+ catch{
+  byId('sourceWarning').textContent='Saved drop sources unavailable. Using '+(saved.size?'previously loaded sources.':'built-in data.');
+  byId('sourceWarning').hidden=false;
+  return;
+ }finally{loading=false}
+ byId('sourceWarning').hidden=true;
+ const next=JSON.stringify([...saved].sort(([a],[b])=>a.localeCompare(b)));
+ if(next===signature)return;
+ routeSources.apply();
+ signature=next;
+ if(build.length){
+  recommendation=chooseRoute(needs());
+  if(!manualGoal&&recommendation&&goal.value!==recommendation.name)goal.value=recommendation.name;
+  byId('buildItems').innerHTML=perkWarnings()+checklist();
+ }
+ rebuild({sources:true});
+ if(build.length){syncHunts();show()}
+}
+if(location.protocol!=='file:'){
+ refreshSources();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSources()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)refreshSources()});
+}
 const character=pvp.decode(location.hash);
 if(character?.gear.some(Boolean)){
  priorityMode.value=new URLSearchParams(location.search).get('priority')==='gear'?'gear':'xp';

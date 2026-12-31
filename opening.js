@@ -55,8 +55,10 @@ const openingPlan=(()=>{
   // opportunity per target tier, regardless of how many weapons share it.
   const tiers=[[5,10,15],[15,20,25,30],[25,30,35,40,45]][i];
   const targets=tiers.filter(l=>weapons.some(x=>x[2]===l&&dps(x)>base+.01));
-  const chances=targets.map(l=>({l,count:kills*enemies.filter(m=>Math.abs(l-m.lv)<=5).length/enemies.length}));
-  const upgrade=chances.reduce((a,c)=>a+Math.min(c.count,2*xp/[230,258,550][i]),0);
+  const chances=targets.map(l=>({l,count:kills*pack(n).filter(k=>weapons.some(x=>x[2]===l&&dps(x)>base+.01&&routeSources.eligible(k,x[0],l))).length/enemies.length}));
+  const cap=2*xp/[230,258,550][i];
+  const gearBonus=routeSources.earlyBonus(pack(n),levels[i+1]);
+  const upgrade=chances.reduce((a,c)=>a+Math.min(c.count,cap),0)+.5*cap*gearBonus;
   return {n,i,hp,raw,chances,kills,time,upgrade,wait,base};
  }
  function calculate(){

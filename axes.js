@@ -82,7 +82,7 @@ function axeData(){
   return name?'Cyclops':null;
  }
  function earlyText(n){
-  const hits=early.filter(name=>sources(n,weapons.find(t=>t[0]===name)[2]).length);
+  const hits=early.filter(name=>sources(n,weapons.find(t=>t[0]===name)[2],name).length);
   return 'Look for '+hits.join(', ')+'. '+(hits.includes(water)?'Water Axe gains 30% on demons and fire beasts.':'Cold loses 10% against humanoids. Retain a physical axe for them.');
  }
  function move(i){

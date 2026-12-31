@@ -247,7 +247,7 @@ function createBladePlan(spec){
   const bench=state.weapon?state.weapon[0]+' · '+output.toFixed(1)+' DPS':'Select your equipped weapon';
   const needs=plan[1].flatMap(k=>pack(k)).filter((k,j,a)=>a.indexOf(k)===j);
   const perkSource=needs.filter(k=>mons[k].perks.includes(area[0])).join(', ');
-  const bladeSource=needs.filter(k=>Math.abs(mons[k].lv-w(plan[0])[2])<=5).join(', ');
+  const bladeSource=needs.filter(k=>routeSources.eligible(k,plan[0],w(plan[0])[2])).join(', ');
   const goals=[output<target-.01&&bladeSource?plan[0]+' · '+bladeSource+(blunts()&&d===B?' · Iceburst from Ice Devil or Greater Yeti':''):'',
    count<wanted&&perkSource?area[0]+' · '+perkSource:'',
    ...resist.filter(([,v,t])=>v<t).map(([e,v,t])=>e+' · +'+(t-v)+'% needed')].filter(Boolean);
@@ -298,7 +298,7 @@ function createBladePlan(spec){
  function targetTable(){
   const boss=mons[area[2]];
   return '<details><summary>Compare weapons against '+area[2]+'</summary><div class="pad">'+tracks[goal.value].map(w).map(t=>{
-   const mobs=[...new Set(rows.slice(3).flat().flatMap(n=>sources(n,t[2])))].sort((a,b)=>Math.abs(mons[a].lv-t[2])-Math.abs(mons[b].lv-t[2]));
+   const mobs=[...new Set(rows.slice(3).flat().flatMap(n=>sources(n,t[2],t[0])))].sort((a,b)=>Math.abs(mons[a].lv-t[2])-Math.abs(mons[b].lv-t[2]));
    const a=buildData.items.find(x=>x[1]===t[0]);
    return '<div class="alt"><b>'+t[0]+' · '+(dps(t)*mult(boss,t[4])).toFixed(1)+' DPS</b><p>'+t[4]+' · Skill '+t[3]+(a[6]?' · '+perkText(a[6]):'')+'</p><small>Item '+t[2]+' · '+(mobs.slice(0,4).join(', ')||'No eligible enemy in this route')+(a[7]?' · Recipe option '+a[7][1]+' × '+a[7][0]:'')+'</small></div>';
   }).join('')+'<small>Base DPS with native element only. Excludes level gap, accuracy, stats and perk effects. Item eligibility uses the ±5 level window.</small>'+(swords()?'<p>Rune Sword is selectable if owned. Its source is unverified, so it is excluded from drop suggestions.</p>':'')+'</div></details>';
@@ -368,11 +368,11 @@ function createBladePlan(spec){
   as.sort((a,b)=>armour(b)-armour(a));
  }
  function opportunities(n,i){
-  const list=weapons.filter(x=>x[2]>0&&sources(n,x[2]).length);
+  const list=weapons.filter(x=>x[2]>0&&sources(n,x[2],x[0]).length);
   sort(list,[],n,i);
   const keys=i<2?[5,10,15,20,25,30]:null;
   const best=keys?keys.map(l=>list.filter(t=>t[2]===l).sort((a,b)=>dps(b)-dps(a))[0]).filter(Boolean):list.slice(0,4);
-  return best.map(t=>'<div class="sub"><b class="gold">'+t[0]+'</b> · '+dps(t).toFixed(1)+' DPS · Skill '+t[3]+' · '+sources(n,t[2]).join(', ')+'</div>').join('');
+  return best.map(t=>'<div class="sub"><b class="gold">'+t[0]+'</b> · '+dps(t).toFixed(1)+' DPS · Skill '+t[3]+' · '+sources(n,t[2],t[0]).join(', ')+'</div>').join('');
  }
  function earlyText(n){
   if(spec)return spec.earlyText(n);
@@ -452,13 +452,13 @@ function createBladePlan(spec){
   const enemy=mons[match],boss=mons[area[2]],base=chosen.baseDps;
   const vs=(m,t)=>t?dps(t)*mult(m,state.retained||t[4]):base*mult(m,state.element);
   const gain=t=>Math.max(vs(enemy,t)/vs(enemy),vs(boss,t)/vs(boss));
-  const picks=weapons.filter(t=>lateGain(t,state)>0&&sources(n,t[2]).length).sort((a,b)=>gain(b)-gain(a));
+  const picks=weapons.filter(t=>lateGain(t,state)>0&&sources(n,t[2],t[0]).length).sort((a,b)=>gain(b)-gain(a));
   const best=picks[0];
   const delta=(k,t)=>'<br>'+k+' · '+vs(mons[k]).toFixed(1)+' → '+vs(mons[k],t).toFixed(1)+' DPS';
   const swap=best&&[match,area[2]].find(k=>vs(mons[k],best)<vs(mons[k]));
   const conversionHint=blunts()&&best&&!state.retained&&['Hammer of Darkness','Corpsemaker'].includes(best[0])&&[H,B,T,F].includes(d)?
    '<br>With '+([H,B].includes(d)?'Iceburst Amulet':'Bottled Fire')+' · '+(dps(best)*mult(boss,[H,B].includes(d)?'Cold':'Fire')).toFixed(1)+' DPS against '+area[2]+'.':'';
-  const change=best?'<b>'+best[0]+'</b> · skill '+best[3]+' · '+sources(n,best[2]).join(', ')+delta(match,best)+delta(area[2],best)+conversionHint+(swap&&held?'<br>Keep '+held[0]+' for '+swap+'.':''):'No clear weapon upgrade here for '+match+' or '+area[2]+'. Prioritise missing gear and perks.';
+  const change=best?'<b>'+best[0]+'</b> · skill '+best[3]+' · '+sources(n,best[2],best[0]).join(', ')+delta(match,best)+delta(area[2],best)+conversionHint+(swap&&held?'<br>Keep '+held[0]+' for '+swap+'.':''):'No clear weapon upgrade here for '+match+' or '+area[2]+'. Prioritise missing gear and perks.';
   const clear=Math.max(...pack(n).map(k=>mons[k].lv))-20;
   const rows=list.map((t,j)=>{
    const blade=t.loot.find(x=>w(x.name)),kit=t.loot.find(x=>!w(x.name));

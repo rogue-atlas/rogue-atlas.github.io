@@ -103,7 +103,7 @@ const huntPlan=(()=>{
       (k==='Black Dragon'&&(abyss()||necro())||k==='Ice Dragon'&&fireRoute()||k==='Hellfiend'&&frostRoute()||k==='Storm Giant'&&i===5)&&
       dps(item.w)*mult(mons[k],state.retained||item.w[4])>dps(w)*mult(mons[k],state.element)*1.05);
     if(w&&!sidegrade&&power(item.w)<=power(w)&&(i>=6||dps(item.w)<=dps(w)))continue;
-    if(lv<35||lv<state.level-10)continue;
+    if(!routeSources.fixed(name)&&(lv<35||lv<state.level-10))continue;
     weight=power(item.w)>=(w?power(w):0)?1.25:.6;
     if(name==='Energy Trident'&&i<=5)weight=2.5;
     if(guided()&&i<=5&&w?.[0]==='Energy Trident'&&['Serpent Staff','Trident of Poseidon'].includes(name))weight=3;
@@ -125,12 +125,14 @@ const huntPlan=(()=>{
     if(!weight&&['Leggings of Rage','Gauntlets of Rage'].includes(name)&&(!old||old.stats[0]<item.stats[0]))weight=.6;
     if(slot==='Cosmetic'&&!state.hasCharm&&(name===scholar||name===absorber||perksWanted.some(p=>item.perk?.startsWith(p+' '))))weight=.75;
     if(blades()&&bladePlan.middle(i)&&req>state.level+5)weight*=.4;
+    const usefulPerk=perksWanted.some(p=>item.perk?.startsWith(p+' (')&&!old?.perk?.startsWith(p+' (')&&(state.bonus.get(p)?.length||0)<3);
+    if(dropSources.saved.has(name)&&usefulPerk)weight=Math.max(weight,1);
     if(!weight)continue;
    }
-   const special=specialSources[name]||runeSources[name];
-   if(special||lv>0)result.push({name,lv,special,weight});
-   else if(recipe&&enoughMaterial[recipe[0]])result.push({name:recipe[0],special:enoughMaterial[recipe[0]],weight});
-   else if(name.startsWith('Banished '))result.push({name:'Banished armour',special:['Banished Soldier'],weight});
+   const special=routeSources.fixed(name);
+   if(!dropSources.saved.has(name)&&recipe&&dropSources.saved.has(recipe[0]))result.push({name:recipe[0],special:routeSources.fixed(recipe[0]),weight});
+   else if(special||lv>0)result.push({name,lv,special,weight});
+   else if(recipe&&routeSources.fixed(recipe[0]))result.push({name:recipe[0],special:routeSources.fixed(recipe[0]),weight});
   }
   if(i>=5)for(const p of perksWanted){
    if(bossCheck&&(bossCheck.ready||p===area[0]&&bossCheck.count>=bossCheck.bossCount))continue;
@@ -145,7 +147,6 @@ const huntPlan=(()=>{
   }
   return result;
  }
- const enoughMaterial={'Blue Dragon Scale':['Sparkscale','Blue Dragon'],'Black Dragon Scale':['Blightscale','Black Dragon'],'Red Dragon Scale':['Red Dragon'],'Green Dragon Scale':['Green Dragon'],'Ice Crystal':['Ice Dragon','Ice Devil','Greater Yeti','Frost Giant','Risen Frost','Ice Golem','Frost Troll','Snow Terror']};
  function upgrades(n,wanted,mid){
   const result=new Map(),members=pack(n);
   for(const t of wanted){
@@ -215,7 +216,7 @@ const huntPlan=(()=>{
   return seconds+(underground(from)!==underground(to)?cfg.hop:0);
  }
  function prepare(){
-  pool=catalog.filter(x=>x.slot==='Weapon'?x.family===family.value&&x.w&&(!(axes()||swords()||blunts())||equipment.get(x.name)===x&&(x.lv>0||x.name==='Rune Sword')):slotNames.includes(x.slot));
+  pool=catalog.filter(x=>x.slot==='Weapon'?x.family===family.value&&x.w&&(!(axes()||swords()||blunts())||equipment.get(x.name)===x&&(x.lv>0||routeSources.fixed(x.name))):slotNames.includes(x.slot));
   stats=levels.map((l,i)=>i<3?null:profile(i));
   // Keep route-specific progression rules, maps and example gear in sync.
   for(let i=5;i<levels.length;i++){

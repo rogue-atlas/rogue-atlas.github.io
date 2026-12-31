@@ -64,7 +64,7 @@ function largeSwordData(){
   return ageing*next*fit*(.65+Math.min(2.3,best*4))*(boss<.025&&hunt<.025 ? .55 : 1)/(1+reach/8);
  }
  function earlyText(n){
-  const result=early.filter(name=>sources(n,weapons.find(t=>t[0]===name)[2]).length);
+  const result=early.filter(name=>sources(n,weapons.find(t=>t[0]===name)[2],name).length);
   return 'Look for '+result.join(', ')+'. '+(result.includes('Soulrender')?'Soulrender gains 30% on humanoids and 25% on beasts.':'Use a physical blade on giants until a stronger matchup drops.');
  }
  function guide(n,i){
