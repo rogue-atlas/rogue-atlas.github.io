@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Underground access · Rogue Atlas</title>
+<link rel="stylesheet" href="builds.css?v=6">
+<style>
+#sourceDesk{max-width:900px;margin:auto}
+#filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:24px 0 12px}
+#results{padding:0 18px;margin-top:12px}
+.entry{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;overflow-wrap:anywhere}
+.entry+.entry{border-top:1px solid var(--line)}
+.entry button{flex:none}
+.entry small,#total{color:var(--mint)}
+#editor{color:inherit;background:#101c26;border:1px solid var(--line);border-radius:14px;width:min(490px,94vw);padding:22px}
+#editor::backdrop{background:#03090ecc}
+#editor label{margin:16px 0 5px}
+#editor textarea{background:#0b151f;color:inherit;border:1px solid var(--line);width:100%;border-radius:6px;padding:10px;font:inherit;resize:vertical}
+#choices{max-height:150px;overflow:auto}
+#choices button{width:100%;text-align:left}
+#chips,.actions{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#chips button{color:var(--mint)}
+#resetSource{margin-left:auto;color:#ffad9c}
+#error{color:#ffad9c}
+@media(max-width:700px){#filters{grid-template-columns:1fr 1fr}#filters label:first-child{grid-column:1/-1}}
+
+#filters{grid-template-columns:2fr 1fr}
+#editor{width:min(550px,95vw)}
+#editor .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#editor input,#editor select{font-size:16px}
+#editor .pair label{margin:6px 0}
+#editor .actions{position:sticky;bottom:-22px;background:#101c26;padding:12px 0}
+#results article{padding:20px 0;border-bottom:1px solid var(--line)}
+#results .entry{padding:0 0 6px}
+#results .entry b{font-size:17px}
+#results details{margin:8px 0}
+#results summary{color:var(--sub);cursor:pointer}
+#results .saved{background:#0b151f;border-radius:6px;margin:9px 0;padding:12px;display:flex;align-items:center;gap:10px;justify-content:space-between;overflow-wrap:anywhere}
+#results a,#editor a{color:var(--gold)}
+#results small{color:var(--mint)}
+#results .pending{color:var(--gold)}
+#results .saved button{flex:none}
+#status{color:var(--mint)}
+#preview{color:var(--gold);font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){#filters{grid-template-columns:1fr}#results{padding:0 10px}#editor{padding:14px}}
+</style>
+<header><nav><a class="brand" href="index.html">Rogue Atlas</a><a href="library.html">Builds</a><a href="builds.html">Build creator</a></nav></header>
+<main id="sourceDesk">
+<div class="kicker">Admin &#183; Travel</div>
+<h1>Underground access</h1>
+<p id="status" role="status">Checking access&#8230;</p>
+<div id="desk" hidden>
+<p>Add a crossing once to connect every spawn on the same walkable terrain. The planner uses camps with a route in and out of Jeel. Saved coordinates and notes are public.</p>
+<div id="filters">
+<label>Search<input type="search" id="query" placeholder="Monster, entrance or coordinate"></label>
+<label>Show<select id="view"><option>All areas</option><option>Missing</option><option>Needs a return route</option><option>Exit only</option><option>Restricted</option><option>Connected</option><option>Saved</option></select></label>
+</div>
+<div id="total" role="status"></div><section id="results"></section>
+</div>
+</main>
+<dialog id="editor" aria-labelledby="target"><form id="crossing">
+<div class="kicker" id="kind"></div><h2 id="target"></h2>
+<p>Enter the two tiles on either side of the crossing. Use global map coordinates.</p>
+<label>Entrance name<input id="name" maxlength="70" required placeholder="Town or nearby landmark"></label>
+<div class="pair"><label>Type<select id="type"><option>Ladder</option><option>Cave</option><option>Portal</option></select></label>
+<label>Direction<select id="direction"><option value="both">Both ways</option><option value="in">A &#8594; B only</option><option value="out">B &#8594; A only</option></select></label></div>
+<label>A &#183; Surface or connecting tunnel<input id="a" required placeholder="X, Y or map link"></label>
+<label>B &#183; Underground tile in this area<input id="b" required placeholder="X, Y or map link"></label>
+<div id="preview"></div>
+<label>Access requirement (optional)<input id="requirement" maxlength="120" placeholder="Key, quest or minimum level"></label>
+<small>Leave blank for unrestricted access. Restricted crossings require players to opt in.</small>
+<label>Directions (optional)<textarea rows="2" maxlength="300" id="note" placeholder="How to find this entrance"></textarea></label>
+<p id="error" role="alert"></p>
+<div class="actions"><button class="gold">Save entrance</button><button type="button" id="cancel">Cancel</button><button type="button" id="resetSource">Remove</button></div>
+</form></dialog>
+<script src="atlas-config.js?v=1"></script><script src="terrain.js?v=2"></script><script src="access.js"></script>
+<script src="admin.js?v=5"></script><script src="access-editor.js"></script></html>

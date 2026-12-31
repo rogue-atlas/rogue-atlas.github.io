@@ -1,0 +1,74 @@
+// Browser workflow against an isolated REST fixture. See admin-policies.cjs for actual RLS checks.
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {chromium}=require('playwright');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
+ try{
+  const page=await browser.newPage({viewport:{width:375,height:812}});
+  page.setDefaultTimeout(8000);
+  const site='https://example.test/',data={revision:1,entrances:[]},errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('dialog',d=>d.accept());
+  await page.route(site+'**',r=>{
+   const name=new URL(r.request().url()).pathname.slice(1);
+   if(name==='atlas-config.js')return r.fulfill({contentType:'text/javascript',body:"const atlasConfig={url:'https://fixture.supabase.co',key:'sb_publishable_fixture'}"});
+   if(name==='collection.js')errors.push('Loaded legacy public data');
+   return fs.existsSync(name)?r.fulfill({path:name}):r.fulfill({status:404});
+  });
+  await page.route('https://fixture.supabase.co/**',r=>{
+   const req=r.request(),url=new URL(req.url()),method=req.method(),admin=req.headers().authorization==='Bearer admin';
+   const reply=(json,status=200)=>r.fulfill({json,status,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*'}});
+   if(method==='OPTIONS')return reply({});
+   if(url.pathname.endsWith('token'))return reply({access_token:req.postDataJSON().email.split('@')[0],expires_in:3600});
+   if(url.pathname.endsWith('logout'))return reply({});
+   if(url.pathname.endsWith('atlas_admins'))return reply(admin?[{user_id:'1'}]:[]);
+   if(!url.pathname.endsWith('atlas_access'))return reply([]);
+   if(method==='GET')return reply([data]);
+   if(!admin||method!=='PATCH')return reply({},403);
+   if(url.searchParams.get('revision')!=='eq.'+data.revision)return reply([]);
+   Object.assign(data,req.postDataJSON());return reply([data]);
+  });
+  page.on('pageerror',e=>console.log(e.message));
+  await page.goto(site+'access.html');
+  assert(await page.isHidden('#desk'));
+  await page.click('#signIn');
+  await page.fill('[type=email]','admin@example.test');await page.fill('[type=password]','fixture');
+  await page.click('#adminAuth .gold');
+  await page.waitForSelector('article');
+  assert.equal(await page.locator('article').count(),17);
+  await page.fill('#query','Floating Horror');
+  await page.click('article button');
+  await page.fill('#name','Test <b>link</b>');
+  await page.fill('#a','3608,3352');
+  await page.fill('#b','5992,3928');
+  await page.click('#crossing .gold');
+  await page.waitForSelector('#error:has-text("does not connect")');
+  await page.fill('#b','https://traecneh.github.io/Project-Rogue-Map/?floor=underground&x=5144&y=1704');
+  await page.selectOption('#direction','in');
+  await page.click('#crossing .gold');
+  await page.waitForSelector('#editor',{state:'hidden'});
+  assert.match(await page.innerText('article'),/Needs a return/);
+  assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await page.click('.saved button');
+  await page.selectOption('#direction','both');
+  await page.fill('#requirement','Example key');
+  await page.click('#crossing .gold');
+  await page.waitForSelector('#editor',{state:'hidden'});
+  assert.match(await page.innerText('article'),/Restricted/);
+  await page.goto(site+'index.html');
+  await page.click('#cavePanel>summary');
+  await page.waitForSelector('#allowRestricted');
+  assert(!await page.evaluate(()=>travelPlan.ids.has('cave5144_1704')));
+  await page.check('#allowRestricted');
+  assert(await page.evaluate(()=>rows.flat().includes('cave5144_1704')&&travelPlan.ids.has('cave5144_1704')));
+  assert.equal(await page.locator('.directions b b').count(),0);
+  await page.uncheck('#allowRestricted');
+  assert(!await page.evaluate(()=>rows.flat().includes('cave5144_1704')));
+  await page.goto(site+'access.html');
+  await page.click('.saved button');await page.click('#resetSource');
+  await page.waitForSelector('#editor',{state:'hidden'});
+  assert.equal(data.entrances.length,0);
+  assert.deepEqual(errors,[]);
+  console.log('Admin entrance workflow, terrain validation, one-way access, restrictions, dynamic ranking and removal passed');
+ }finally{await browser.close()}
+})();

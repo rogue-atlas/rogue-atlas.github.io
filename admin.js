@@ -87,6 +87,10 @@ const atlasAdmin=(()=>{
   document.getElementById('account').innerHTML=admin?'<a href="sources.html">Drop sources</a> <button id="endSession">Sign out</button>':
    '<button id="signIn">Admin sign in</button>';
   if(admin){
+   if(!document.getElementById('sourceDesk')){
+    const nav=document.getElementById('adminBar');
+    nav.insertAdjacentHTML('beforeend','<a href="access.html">Underground access</a>');
+   }
    document.getElementById('endSession').onclick=async()=>{
     const access=session.access;
     clear();
@@ -217,5 +221,11 @@ const atlasAdmin=(()=>{
   if(rows.length!==1)throw Error('Source changed elsewhere. Refresh before saving.');
   return rows[0];
  }
- return {ready,list,controls,saveSource,get authorised(){return admin}};
+ async function saveAccess(revision,entrances){
+  if(!admin||!Number.isInteger(revision))throw Error('Admin sign-in required.');
+  const [row]=await request('/rest/v1/atlas_access?id=eq.1&revision=eq.'+revision,'PATCH',{revision:revision+1,entrances});
+  if(!row)throw Error('Someone changed the entrance list. Reload before saving.');
+  return row;
+ }
+ return {ready,list,controls,saveSource,saveAccess,get authorised(){return admin}};
 })();

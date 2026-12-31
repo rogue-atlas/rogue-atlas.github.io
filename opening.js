@@ -14,6 +14,14 @@ const openingPlan=(()=>{
  const first=['jeel','local','animals','nk','parian','west','garnea','zon','jeelBand','kband','northBand','east','shoreBand'];
  const mid=[...new Set([...Object.keys(middle),...first,...travelPlan.candidates(5,false)])],last=Object.keys(tenCamps);
  const stages=[first,mid,last],busy=new Set(),locks={},aliases={hellpair:'southFire',earlyeye:'ethera',northPair:'northFire',westPair:'westEye'};
+ const surface=stages.map(list=>list.filter(n=>!travelPlan.cave(n)));
+ function refreshCamps(){
+  for(const [i,list] of stages.entries()){
+   list.splice(0,list.length,...surface[i],...travelPlan.candidates([1,5,10][i],false));
+   if(locks[i]&&!list.includes(locks[i]))delete locks[i];
+  }
+  for(const key of busy)if(key.startsWith('cave')&&!travelPlan.cave(key))busy.delete(key);
+ }
  const pin=n=>aliases[n]||n;
  const region=n=>!n?4:tenCamps[n]?(['northFire','earlyPirate','cave7944_2520'].includes(n)?4:1):starts[n][2]||4;
  const settings={speed:4,hop:8,swap:1.5,lost:40};
@@ -166,6 +174,6 @@ const openingPlan=(()=>{
   else return;
   update();
  };
- return {settings,players:partyCount,calculate,unlock,pinCamp,note,available,
+ return {refreshCamps,settings,players:partyCount,calculate,unlock,pinCamp,note,available,
   chosen:i=>selected?.ids[i],weapon:i=>weaponAt[i],resetWeapon(){drop5='';drop10=''}};
 })();

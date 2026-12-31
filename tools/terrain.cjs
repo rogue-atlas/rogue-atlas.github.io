@@ -9,6 +9,7 @@ const read=f=>fs.readFileSync(path.join(dir,f)),json=f=>JSON.parse(read(f+'.json
  await p.goto(require('url').pathToFileURL(path.resolve('index.html')).href);
  const {points,mons,perks}=await p.evaluate(()=>({points:[...Object.keys(groups).map(k=>k.split(',').map(Number)),...hubs,...Object.values(buildData.spots)],mons,perks:buildData.monsters}));
  await browser.close();
+ const areas=require('./access-pins.json');
  const links=[];
  for(const file of ['caves','portals'])for(const {name,entry:a,exit:b,dir} of json(file)){
   if(/Silvest|Guild Quest|Arena|Battlegrounds|Jail/.test(name))continue;
@@ -19,7 +20,7 @@ const read=f=>fs.readFileSync(path.join(dir,f)),json=f=>JSON.parse(read(f+'.json
  for(const {name,fields:f} of mobs)if(mons[name]&&mons[name].hp===f.health){
   types[f.type]=mons[name].type;elements[f.elemental_attack]=mons[name].atk;
  }
- const mixes=Object.entries(json('encounters')).filter(([k])=>+k.split(',')[0]>=256);
+ const jsonMap=json('encounters'),mixes=Object.entries(jsonMap).filter(([k])=>+k.split(',')[0]>=256);
  for(const n of new Set(mixes.flatMap(x=>x[1]))){
   if(mons[n])continue;
   const f=mobs.find(x=>x.name===n&&x.fields.level===perks[n]?.[0])?.fields;
@@ -39,6 +40,10 @@ const read=f=>fs.readFileSync(path.join(dir,f)),json=f=>JSON.parse(read(f+'.json
    const a=mask[i-1],b=mask[i+1],c=mask[i-W],d=mask[i+W];
    edges[i]=a+2*b+4*c+8*d+16*a*c*mask[i-W-1]+32*b*c*mask[i-W+1]+64*a*d*mask[i+W-1]+128*b*d*mask[i+W+1];
   }
+  // Compact walkability bitset for the admin-only entrance validator.
+  const bits=Buffer.alloc(4096*512);
+  for(let y=0;y<4096;y++)for(let x=0;x<4096;x++)if(edges[id(x+off,y)])bits[y*512+(x>>3)]|=1<<(x&7);
+  fs.writeFileSync(underground?'below.mask':'surface.mask',require('zlib').gzipSync(bits,{level:9}));
   function bfs(start){
    dist.fill(-1);dist[start]=0;q[0]=start;
    let tail=1;
@@ -93,6 +98,14 @@ const read=f=>fs.readFileSync(path.join(dir,f)),json=f=>JSON.parse(read(f+'.json
     camps.push([pt,group,key]);add(pt,false);
    }
   }
+  if(underground)for(const area of areas){
+   area.mixes=area.mixes.map(pt=>{
+    const group=jsonMap[pt.map(x=>x>>4).join(',')];
+    if(!edges[id(...pt)]||!group||group.some(n=>!mons[n]&&!extra[n]))throw Error('Review access pin '+pt);
+    add(pt,false);
+    return [pt,group];
+   });
+  }
   points.filter(floor).forEach(p=>add(p,false));
   const list=[...nodes];
   for(let j=0;j<list.length;j++){
@@ -101,5 +114,5 @@ const read=f=>fs.readFileSync(path.join(dir,f)),json=f=>JSON.parse(read(f+'.json
    for(let k=j+1;k<list.length;k++)if(dist[list[k][1]]>=0)row[list[k][0]]=dist[list[k][1]];
   }
  }
- fs.writeFileSync('terrain.js','const terrain='+JSON.stringify({links,walk,snap,camps,extra})+';\n');
+ fs.writeFileSync('terrain.js','const terrain='+JSON.stringify({links,walk,snap,camps,extra,areas})+';\n');
 })().catch(e=>{console.error(e);process.exit(1)});

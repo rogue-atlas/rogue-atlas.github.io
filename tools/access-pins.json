@@ -1,0 +1,219 @@
+[
+ {
+  "title": "Floating Horror",
+  "mixes": [
+   [
+    5144,
+    1704
+   ]
+  ]
+ },
+ {
+  "title": "Ice Dragon and Ice Devil",
+  "mixes": [
+   [
+    5896,
+    3880
+   ],
+   [
+    5944,
+    3800
+   ],
+   [
+    5992,
+    3960
+   ],
+   [
+    5992,
+    3928
+   ],
+   [
+    5976,
+    3912
+   ]
+  ]
+ },
+ {
+  "title": "Dretch Lord and Anubis",
+  "mixes": [
+   [
+    4440,
+    2312
+   ],
+   [
+    4440,
+    2344
+   ],
+   [
+    4440,
+    2248
+   ]
+  ]
+ },
+ {
+  "title": "Green Dragon, Hivemind and Hydra",
+  "mixes": [
+   [
+    5800,
+    2936
+   ],
+   [
+    5752,
+    2888
+   ],
+   [
+    5768,
+    2984
+   ]
+  ]
+ },
+ {
+  "title": "Balron, Hell Spawn and Nightmare",
+  "mixes": [
+   [
+    7226,
+    714
+   ]
+  ]
+ },
+ {
+  "title": "Orc General, Orc Wizard and Orcling",
+  "mixes": [
+   [
+    7496,
+    2616
+   ]
+  ]
+ },
+ {
+  "title": "Dark Mage, skeletons and undead",
+  "mixes": [
+   [
+    7640,
+    3176
+   ],
+   [
+    7720,
+    3144
+   ],
+   [
+    7879,
+    3272
+   ]
+  ]
+ },
+ {
+  "title": "Fighters, thieves, slimes and Triddles",
+  "mixes": [
+   [
+    7464,
+    2808
+   ],
+   [
+    7432,
+    2760
+   ],
+   [
+    7496,
+    2757
+   ]
+  ]
+ },
+ {
+  "title": "Fighters, thieves and slimes",
+  "mixes": [
+   [
+    7144,
+    2536
+   ],
+   [
+    7272,
+    2472
+   ]
+  ]
+ },
+ {
+  "title": "Oglahs and Werewolves (west)",
+  "mixes": [
+   [
+    4984,
+    2840
+   ],
+   [
+    5000,
+    2872
+   ]
+  ]
+ },
+ {
+  "title": "Oglahs and Werewolves (northeast)",
+  "mixes": [
+   [
+    6920,
+    648
+   ],
+   [
+    7000,
+    728
+   ]
+  ]
+ },
+ {
+  "title": "Medusas, Vampire Bats and trolls",
+  "mixes": [
+   [
+    5128,
+    2728
+   ],
+   [
+    5195,
+    2791
+   ]
+  ]
+ },
+ {
+  "title": "Lich, Lesser Lich and Undead Priest",
+  "mixes": [
+   [
+    7336,
+    3064
+   ]
+  ]
+ },
+ {
+  "title": "Ghost and Wraith",
+  "mixes": [
+   [
+    7288,
+    3048
+   ]
+  ]
+ },
+ {
+  "title": "Hell Hound and Imp",
+  "mixes": [
+   [
+    7688,
+    2904
+   ]
+  ]
+ },
+ {
+  "title": "Flaming Death and undead (north)",
+  "mixes": [
+   [
+    7848,
+    2728
+   ]
+  ]
+ },
+ {
+  "title": "Flaming Death and undead (south)",
+  "mixes": [
+   [
+    7704,
+    2971
+   ]
+  ]
+ }
+]

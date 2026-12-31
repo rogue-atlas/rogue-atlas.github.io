@@ -59,7 +59,12 @@ function decode(link){
 const {named,materials,saved}=dropSources;
 let build=[],owned=new Set(),applied=new Set(),familyNotice='';
 const spots=Object.entries(data.spots).map(([names,point])=>({members:names.split('|'),point}));
-for(const id of travelPlan.ids)spots.push({members:pack(id),point:point(id)});
+const baseCount=spots.length;
+function updateSpots(){
+ spots.length=baseCount;
+ for(const id of travelPlan.ids)spots.push({members:pack(id),point:point(id)});
+}
+updateSpots();
 function approachPath(i,pt){
  const from=i?point(picks[i-1]||rows[i-1][0]):hubs[0];
  return travelPlan.trip(from,pt,openingPlan.settings);
@@ -146,7 +151,8 @@ function routeNote(){
 // A camp can cover several targets. Account for all members when comparing level gaps.
 function itinerary(tasks){
  const stages=rows.map((row,i)=>row.map(n=>({members:pack(n),point:point(n),i,n,main:(picks[i]||row[0])===n})));
- const candidates=stages.flat().concat(spots);
+ const candidates=stages.flat().concat(spots.filter(({point:p})=>p[0]<4096||
+  travelPlan.trip(hubs[0],p,openingPlan.settings)&&travelPlan.trip(p,hubs[0],openingPlan.settings)));
  const match=(c,t)=>c.members.filter(n=>t.names.includes(n));
  const lv=n=>data.monsters[n]?.[0]??mons[n]?.lv??100;
  const stops=[],missing=[];
@@ -290,6 +296,34 @@ function setCharacter(b){
 }
 let manualGoal=false;
 goal.addEventListener("change",()=>{manualGoal=true});
+let accessRow={revision:0,entrances:[]},accessLoading=false;
+function applyAccess(){
+ const restricted=accessRow.entrances.filter(e=>e.requirement);
+ byId('restrictedBox').hidden=!restricted.length;
+ byId('requirements').textContent=restricted.map(e=>e.name+' requires '+e.requirement).join(' · ');
+ travelPlan.configure(accessRow.entrances,byId('allowRestricted').checked);
+ openingPlan.refreshCamps();
+ updateSpots();
+ for(const [i,n] of Object.entries(picks))if(n.startsWith('cave')&&!travelPlan.cave(n))delete picks[i];
+ refreshPlan();
+}
+async function refreshAccess(){
+ if(accessLoading)return;
+ accessLoading=true;
+ let row;
+ try{row=await atlasAccess.read()}
+ catch{
+  byId('accessWarning').textContent='Could not refresh underground entrances. Using '+(accessRow.revision?'previously loaded entrances.':'built-in routes.');
+  byId('accessWarning').hidden=false;
+  return;
+ }finally{accessLoading=false}
+ byId('accessWarning').hidden=true;
+ if(row.revision===accessRow.revision)return;
+ const changed=row.entrances.length||accessRow.entrances.length;
+ accessRow=row;
+ if(changed)applyAccess();
+}
+byId('allowRestricted').onchange=applyAccess;
 let loading=false,signature='[]';
 async function refreshSources(){
  if(loading)return;
@@ -305,6 +339,9 @@ async function refreshSources(){
  if(next===signature)return;
  routeSources.apply();
  signature=next;
+ refreshPlan();
+}
+function refreshPlan(){
  if(build.length){
   recommendation=chooseRoute(needs());
   if(!manualGoal&&recommendation&&goal.value!==recommendation.name)goal.value=recommendation.name;
@@ -314,9 +351,10 @@ async function refreshSources(){
  if(build.length){syncHunts();show()}
 }
 if(location.protocol!=='file:'){
- refreshSources();
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSources()});
- window.addEventListener('pageshow',e=>{if(e.persisted)refreshSources()});
+ const refresh=()=>{refreshSources();refreshAccess()};
+ refresh();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
 }
 const character=pvp.decode(location.hash);
 if(character?.gear.some(Boolean)){

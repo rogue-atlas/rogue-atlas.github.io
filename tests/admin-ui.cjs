@@ -54,7 +54,7 @@ const {chromium}=require('playwright');
   await page.fill('#description','Example <b>summary</b>');
   await page.selectOption('#slot0 [data-k=code]','w842');
   await login('admin');await page.click('#publishBuild');
-  await page.click('#adminBar a');await page.waitForSelector('.visibility');
+  await page.click('#adminBar [role=status] a');await page.waitForSelector('.visibility');
   assert.equal(await page.textContent('h1'),'Sample <img>');
   const direct=page.url();
   await page.click('#adminEdit');await page.waitForSelector('#saveChanges');
