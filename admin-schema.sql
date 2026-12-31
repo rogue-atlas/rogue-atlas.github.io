@@ -17,6 +17,7 @@ alter table public.atlas_builds enable row level security;
 revoke all on public.atlas_admins,public.atlas_builds from public,anon,authenticated;
 grant select on public.atlas_admins to authenticated;
 grant select on public.atlas_builds to anon,authenticated;
+grant delete on public.atlas_builds to authenticated;
 grant insert(slug,build,summary,published),update(build,summary,published) on public.atlas_builds to authenticated;
 create policy own_membership on public.atlas_admins for select to authenticated
  using (user_id=(select auth.uid()));

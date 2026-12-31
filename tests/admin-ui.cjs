@@ -25,7 +25,11 @@ const {chromium}=require('playwright');
    const matches=rows.filter(x=>(admin||x.published)&&(!url.searchParams.has('slug')||url.searchParams.get('slug')==='eq.'+x.slug));
    if(method==='GET')return reply(matches);
    if(!admin)return reply({},403);
-   if(method==='POST'){rows.push(req.postDataJSON());return reply(rows,201)}
+   if(method==='POST'){rows.push({...req.postDataJSON(),created_at:'2026-12-30T17:00:00+00:00'});return reply(rows,201)}
+   if(method==='DELETE'){
+    if(matches.length!==1||url.searchParams.get('created_at')!=='eq.'+matches[0].created_at)return reply([]);
+    rows.splice(rows.indexOf(matches[0]),1);return reply(matches);
+   }
    if(method==='PATCH'){Object.assign(matches[0],req.postDataJSON());return reply(matches)}
    return reply({},400);
   });
@@ -69,6 +73,12 @@ const {chromium}=require('playwright');
   assert.equal(await page.textContent('h1'),'Renamed');
   await page.click('.visibility');await page.waitForSelector('h1:has-text("Hidden")');
   assert.equal(rows[0].published,false);
+  await page.click('#adminDelete');
+  assert.match(await page.textContent('#deleteTitle'),/Renamed/);
+  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Cancel');
+  await page.keyboard.press('Escape');
+  await page.click('#adminDelete');await page.click('#confirmDelete [autofocus]');
+  assert.equal(rows.length,1);
   await page.click('#adminEdit');await page.waitForSelector('#saveChanges');
   const editURL=page.url();
   await page.fill('#description','Hidden revision');
@@ -87,10 +97,17 @@ const {chromium}=require('playwright');
   await page.waitForSelector('.visibility:has-text("Hide build")');
   await page.click('#endSession');await page.waitForSelector('#signIn');
   await page.goto(direct);await page.waitForSelector('.piece');
-  assert.equal(await page.locator('.visibility,#adminEdit').count(),0);
+  assert.equal(await page.locator('.visibility,#adminEdit,#adminDelete').count(),0);
   await page.goto(site+'library.html');await page.waitForSelector('.feature');
   assert.equal(await page.locator('.feature img,.feature p b').count(),0);
+  await page.goto(direct);
+  await login('admin');await page.waitForSelector('#adminDelete');
+  rows.push({...rows[0],slug:'untouched'});
+  await page.click('#adminDelete');await page.click('#confirmDelete .danger');
+  await page.waitForURL(site+'library.html');
+  assert.deepEqual(rows.map(x=>x.slug),['untouched']);
+  await page.goto(direct);await page.waitForSelector('text=Build unavailable');
   assert.deepEqual(errors,[]);
-  console.log('Admin publish, hide, hidden direct page, restore, sign out and public controls passed.');
+  console.log('Admin publish, hide, hidden direct page, restore, cancel, delete, sign out and public controls passed.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -102,8 +102,14 @@ main>.title{flex-wrap:wrap;margin-bottom:20px}
 #adminBar{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:15px;color:var(--mint)}
 #adminBar button,.visibility{height:auto;font-size:13px;padding:6px 12px}
 #adminBar a{color:var(--gold)}
-#adminAuth{background:#101c26;border:1px solid var(--line);border-radius:12px;color:var(--paper);width:min(400px,92%);padding:24px}
-#adminAuth::backdrop{background:#030910c9}
+#adminDelete{color:#ffb5a7;border-color:#984d45}
+#confirmDelete h2{overflow-wrap:anywhere}
+#confirmDelete .actions{justify-content:flex-end}
+#confirmDelete .actions button{flex:none}
+#confirmDelete .danger{background:#a73532;border-color:#d36860;color:white}
+#confirmDelete .danger:hover{background:#c44038}
+#adminAuth,#confirmDelete{background:#101c26;border:1px solid var(--line);border-radius:12px;color:var(--paper);width:min(400px,92%);padding:24px}
+#adminAuth::backdrop,#confirmDelete::backdrop{background:#030910c9}
 #adminAuth label{margin-top:14px}
 #adminAuth [role=alert]{color:#ffaf86}
 #library>.title{flex-wrap:wrap}

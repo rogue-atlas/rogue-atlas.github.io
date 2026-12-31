@@ -11,7 +11,7 @@ const atlasAdmin=(()=>{
  async function request(path,method='GET',body,token=session?.access){
   const headers={apikey:cfg.key,'Content-Type':'application/json'};
   if(token)headers.Authorization='Bearer '+token;
-  if(method==='PATCH'||path.startsWith('/rest/')&&method==='POST')headers.Prefer='return=representation';
+  if(method==='DELETE'||method==='PATCH'||path.startsWith('/rest/')&&method==='POST')headers.Prefer='return=representation';
   const response=await fetch(cfg.url+path,{method,headers,cache:'no-store',credentials:'omit',redirect:'error',
     body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
   if(!response.ok){
@@ -165,7 +165,7 @@ const atlasAdmin=(()=>{
   if(rows.length!==1)throw Error('No change made. Check your admin access.');
  }
  async function list(){
-  const rows=await request('/rest/v1/atlas_builds?select=slug,build,summary,published&order=created_at.asc,slug.asc');
+  const rows=await request('/rest/v1/atlas_builds?select=slug,build,summary,published,created_at&order=created_at.asc,slug.asc');
   return rows.filter(row=>validSlug(row.slug)&&(admin||row.published)).map(row=>({...row,build:pvp.decode(pvp.encode(row.build))})).filter(row=>row.build);
  }
  function controls(entry,container){
@@ -182,7 +182,29 @@ const atlasAdmin=(()=>{
   const edit=document.createElement('a');
   edit.className='gold';edit.id='adminEdit';edit.textContent='Edit build';
   edit.href='builds.html?edit='+entry.slug;
-  container.append(edit,btn);
+  const remove=document.createElement('button');
+  remove.id='adminDelete';remove.textContent='Delete build';
+  const dialog=document.createElement('dialog');
+  dialog.id='confirmDelete';
+  dialog.setAttribute('aria-labelledby','deleteTitle');
+  dialog.innerHTML='<h2 id="deleteTitle"></h2><p>This permanently removes the build from the library and its direct page. This cannot be undone. Use Hide build to keep a private version.</p><div class="actions"><button autofocus>Cancel</button><button class="danger">Delete permanently</button></div>';
+  dialog.querySelector('h2').textContent='Delete “'+entry.build.name+'”?';
+  document.body.append(dialog);
+  remove.onclick=()=>dialog.showModal();
+  dialog.querySelector('[autofocus]').onclick=()=>dialog.close();
+  dialog.querySelector('.danger').onclick=async()=>{
+   if(!dialog.open||!admin||!validSlug(entry.slug)||!entry.created_at)return;
+   dialog.close();
+   remove.disabled=btn.disabled=true;
+   try{
+    // Do not delete a replacement that reused the original slug.
+    const filter=new URLSearchParams({slug:'eq.'+entry.slug,created_at:'eq.'+entry.created_at,select:'slug'});
+    const rows=await request('/rest/v1/atlas_builds?'+filter,'DELETE');
+    if(rows?.length!==1||rows[0].slug!==entry.slug)throw Error('No matching build was deleted. Refresh the library and check your access.');
+    location.replace('library.html');
+   }catch(e){alert(e.message);remove.disabled=btn.disabled=false}
+  };
+  container.append(edit,btn,remove);
  }
  const ready=init();
  return {ready,list,controls};

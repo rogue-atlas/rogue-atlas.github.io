@@ -14,6 +14,7 @@ const fs=require('node:fs');
   await db.exec(fs.readFileSync('admin-schema.sql','utf8'));
   await db.exec("insert into public.atlas_admins values ('"+admin+"')");
   const publish=`insert into atlas_builds(slug,build,summary,published) values ('demo','{"name":"Demo","gear":[null,null,null,null,null,null,null]}','',true) returning *`;
+  const remove=async()=> (await db.query("delete from atlas_builds where slug='demo' returning slug")).rows.length;
   const visible=async()=> (await db.query("select * from atlas_builds where slug='demo'")).rows.length;
   async function login(id){
    await db.exec('reset role;set role '+(id?'authenticated':'anon'));
@@ -26,8 +27,10 @@ const fs=require('node:fs');
   await db.query(publish);
   await login();
   assert.equal(await visible(),1);
+  await assert.rejects(remove(),/permission denied/);
   await assert.rejects(db.query("update atlas_builds set published=false"),/permission denied/);
   await login(other);
+  assert.equal(await remove(),0);
   assert.equal((await db.query('update atlas_builds set published=false returning *')).rows.length,0);
   await login(admin);
   await db.exec("update atlas_builds set published=false");
@@ -36,6 +39,7 @@ const fs=require('node:fs');
   await login();assert.equal(await visible(),0);
   await login(admin);await db.exec("update atlas_builds set published=true");
   await login();assert.equal(await visible(),1);
+  await login(admin);assert.equal(await remove(),1);assert.equal(await visible(),0);
   console.log('Postgres access policies passed for anonymous, non-admin and admin roles.');
  }finally{await db.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
